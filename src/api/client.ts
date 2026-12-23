@@ -50,11 +50,23 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const apiError = body as ApiError | null
-    throw new ApiClientError(
-      response.status,
-      apiError?.error?.code ?? 'UNKNOWN_ERROR',
-      apiError?.error?.message ?? `Error inesperado (${response.status})`,
-    )
+
+    // Error con el formato de nuestra API: se usa su código y su mensaje
+    if (apiError?.error?.code) {
+      throw new ApiClientError(response.status, apiError.error.code, apiError.error.message)
+    }
+
+    // Error 5xx sin el formato de la API: no ha respondido nuestro servidor, sino algo
+    // intermedio (por ejemplo, el proxy de Vite cuando el backend está apagado)
+    if (response.status >= 500) {
+      throw new ApiClientError(
+        response.status,
+        'SERVER_UNAVAILABLE',
+        'El servidor no está disponible en este momento. Inténtalo de nuevo en unos segundos.',
+      )
+    }
+
+    throw new ApiClientError(response.status, 'UNKNOWN_ERROR', `Error inesperado (${response.status})`)
   }
 
   return body as T

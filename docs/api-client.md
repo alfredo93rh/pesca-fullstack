@@ -67,6 +67,7 @@ Qué hace:
 2. Si no puede conectar con el servidor → lanza un `ApiClientError` con `status: 0` y código `NETWORK_ERROR`.
 3. Si la respuesta es `204` (sin contenido, por ejemplo al borrar) → devuelve `undefined`.
 4. Si la respuesta es un error (`4xx` o `5xx`) → lee el JSON de error de la API y lanza un `ApiClientError` con su código y su mensaje.
+   - Si el error `5xx` no tiene el formato de la API, es que no ha respondido nuestro servidor sino algo intermedio (por ejemplo, el proxy de Vite con el backend apagado). Entonces lanza el código `SERVER_UNAVAILABLE` con el mensaje *"El servidor no está disponible en este momento…"*.
 5. Si todo va bien → devuelve el JSON con el tipo `T`.
 
 ### 3.3 Funciones disponibles
@@ -147,4 +148,5 @@ He probado el cliente contra la API en local:
 | `createSpot()`, `updateSpot()` y `deleteSpot()` | Crean, modifican y borran correctamente |
 | `getSpot('no-existe')` | Lanza `ApiClientError` con `status 404` y código `NOT_FOUND` |
 | `createSpot()` con nombre vacío | Lanza `ApiClientError` con `status 400`, código `VALIDATION_ERROR` y mensaje "El nombre es obligatorio" |
-| Servidor apagado | Lanza `ApiClientError` con `status 0` y código `NETWORK_ERROR` |
+| Sin conexión con el servidor | Lanza `ApiClientError` con `status 0` y código `NETWORK_ERROR` |
+| Backend apagado y frontend arrancado (`npm run dev:web`) | El proxy de Vite responde `500` sin el formato de la API: se muestra "El servidor no está disponible en este momento…" (`SERVER_UNAVAILABLE`) |
