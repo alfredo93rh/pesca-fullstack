@@ -1,0 +1,296 @@
+# Arquitectura de la aplicación
+
+En este documento explico cómo está organizada la aplicación por dentro: los componentes del frontend, cómo se gestiona el estado, el diseño de la API, qué datos se guardan en cada sitio y cómo fluyen los datos entre las partes. También recojo los puntos que dejo preparados para las mejoras futuras.
+
+## 1. Visión general
+
+La aplicación tiene tres partes:
+
+```mermaid
+flowchart LR
+    U["Usuario<br/>(móvil u ordenador)"] --> F["Frontend<br/>React + TypeScript + Tailwind"]
+    F -- "fetch /api/v1/..." --> B["Backend<br/>Express (API REST)"]
+    B -- "zonas" --> R[("Repositorio<br/>datos en memoria")]
+    B -- "condiciones" --> O["Open-Meteo<br/>API marina y meteorológica"]
+```
+
+- **Frontend (`src/`):** la interfaz que ve el usuario. Solo habla con mi API, nunca directamente con Open-Meteo.
+- **Backend (`server/src/`):** la API REST con Express. Gestiona las zonas de pesca y hace de intermediario con Open-Meteo.
+- **Open-Meteo:** API pública y gratuita, sin clave, de la que salen los datos del mar y del tiempo.
+
+Que el frontend pase siempre por mi backend tiene varias ventajas: el frontend recibe los datos ya limpios y con mis propios tipos, la lógica (como el índice de pesca) está en un único sitio, y si algún día cambio de proveedor meteorológico o necesito una API key, el frontend no se entera.
+
+## 2. Frontend
+
+### 2.1 Páginas
+
+| Ruta | Página | Qué muestra |
+|---|---|---|
+| `/` | `HomePage` | Lista de mis zonas con un resumen de las condiciones actuales |
+| `/spots/new` | `SpotFormPage` | Formulario para crear una zona |
+| `/spots/:id` | `SpotDetailPage` | Condiciones actuales, previsión por horas e índice de pesca de una zona |
+| `/spots/:id/edit` | `SpotFormPage` | El mismo formulario, para editar una zona existente |
+| `/settings` | `SettingsPage` | Preferencias: unidades y tema |
+| `*` | `NotFoundPage` | Página 404 para cualquier ruta que no exista |
+
+El detalle de las rutas irá en `routing.md`.
+
+### 2.2 Estructura de componentes
+
+```mermaid
+flowchart TD
+    App --> Layout
+    Layout --> Header
+    Layout --> BottomNav["BottomNav<br/>(navegación inferior en móvil)"]
+    Layout --> Pages["Página actual"]
+    Pages --> HomePage
+    Pages --> SpotDetailPage
+    Pages --> SpotFormPage
+    HomePage --> SpotList --> SpotCard
+    SpotDetailPage --> ConditionsPanel
+    SpotDetailPage --> HourlyForecast
+    SpotDetailPage --> FishingIndexBadge
+    SpotFormPage --> SpotForm --> LocationField
+```
+
+- **`Layout`:** estructura común de todas las páginas (cabecera, contenido y navegación). Usa composición: recibe la página actual como hija.
+- **Componentes de página:** combinan componentes más pequeños y obtienen los datos con los custom hooks.
+
+### 2.3 Componentes reutilizables
+
+Son componentes genéricos que no saben nada de la pesca y se usan en varias partes de la app:
+
+| Componente | Uso |
+|---|---|
+| `Button` | Botones con variantes (principal, secundario, peligro) |
+| `Card` | Contenedor con fondo, bordes redondeados y sombra |
+| `FormField` | Campo de formulario con etiqueta y mensaje de error |
+| `Loader` | Indicador de carga |
+| `ErrorMessage` | Mensaje de error con botón de reintentar |
+| `Modal` | Ventana de confirmación (por ejemplo, al borrar una zona) |
+
+Y componentes propios de la app, que se apoyan en los anteriores: `SpotCard`, `SpotList`, `ConditionsPanel`, `HourlyForecast`, `FishingIndexBadge`, `SpotForm` y `LocationField`.
+
+Todos tienen sus props tipadas con TypeScript. El detalle irá en `components.md`.
+
+## 3. Gestión del estado
+
+Cada tipo de dato se guarda donde tiene sentido:
+
+| Tipo de estado | Dónde vive | Ejemplos |
+|---|---|---|
+| **Estado local** | `useState` dentro del componente | Valores del formulario, si un modal está abierto |
+| **Datos del servidor** | En el backend; el frontend los pide con custom hooks | Zonas de pesca, condiciones meteorológicas |
+| **Estado global** | Context API (`PreferencesContext`) | Unidades (km/h o nudos) y tema claro u oscuro |
+| **Estado en la URL** | Parámetros de React Router | El `id` de la zona que se está viendo (`/spots/:id`) |
+
+- **La API es la única fuente de verdad para las zonas.** El frontend no guarda copias de las zonas en `localStorage`: siempre las pide al servidor. Así no puede haber dos versiones distintas de los mismos datos.
+- **Custom hooks para los datos del servidor:** `useSpots()` y `useSpotConditions(id)` encapsulan la llamada a la API y los tres estados de red: **cargando**, **datos** y **error**. Los componentes solo usan el resultado.
+- **Context solo para lo que de verdad es global:** las preferencias se usan en muchas partes de la app (cabecera, paneles de condiciones, ajustes), así que pasarlas por props de componente en componente sería incómodo. El resto del estado no va en Context.
+
+Los detalles irán en `hooks.md` y `context.md`.
+
+## 4. Backend: arquitectura por capas
+
+```mermaid
+flowchart LR
+    Req["Petición HTTP"] --> Routes --> Controllers --> Services
+    Services --> Repositories --> Mem[("Memoria")]
+    Services --> Weather["weather.service<br/>Open-Meteo"]
+```
+
+| Capa | Carpeta | Responsabilidad |
+|---|---|---|
+| **Routes** | `routes/` | Define qué URL y qué verbo HTTP llama a qué controlador |
+| **Controllers** | `controllers/` | Recibe la petición, **valida los datos de entrada** y devuelve la respuesta con el código HTTP adecuado |
+| **Services** | `services/` | La lógica de negocio: reglas de las zonas, llamadas a Open-Meteo, cálculo del índice de pesca |
+| **Repositories** | `repositories/` | El acceso a los datos. Ahora, un array en memoria; en el proyecto 6, PostgreSQL |
+
+Cada capa solo habla con la siguiente. Por ejemplo, un controlador nunca toca el array de datos directamente: se lo pide al service, y el service al repositorio.
+
+**Validación en la frontera de red:** los datos que llegan del exterior (el cuerpo de un `POST`, el `id` de la URL) se validan en el controlador antes de pasar a las demás capas. Si algo no es válido, se responde `400` con un mensaje claro y la petición no sigue.
+
+**Errores:** un middleware de errores al final de la cadena captura cualquier fallo no previsto y responde `500` con un formato común, sin mostrar detalles internos al usuario.
+
+## 5. API REST
+
+Todas las rutas empiezan por `/api/v1`. El `v1` permite crear una `v2` en el futuro sin romper lo que ya funciona.
+
+### 5.1 Endpoints
+
+| Método | Ruta | Qué hace | Respuestas |
+|---|---|---|---|
+| `GET` | `/api/v1/health` | Comprueba que la API funciona | `200` |
+| `GET` | `/api/v1/spots` | Lista todas las zonas | `200` |
+| `GET` | `/api/v1/spots/:id` | Devuelve una zona | `200`, `404` |
+| `POST` | `/api/v1/spots` | Crea una zona | `201`, `400` |
+| `PATCH` | `/api/v1/spots/:id` | Modifica una zona (solo los campos enviados) | `200`, `400`, `404` |
+| `DELETE` | `/api/v1/spots/:id` | Elimina una zona | `204`, `404` |
+| `GET` | `/api/v1/spots/:id/conditions` | Condiciones actuales, previsión por horas e índice de pesca de una zona | `200`, `400`, `404`, `502` |
+
+Significado de los códigos:
+
+- `200` OK · `201` creado · `204` eliminado, sin contenido en la respuesta.
+- `400` datos no válidos, o la ubicación no tiene datos marinos (no está en la costa).
+- `404` la zona no existe.
+- `500` error interno del servidor.
+- `502` Open-Meteo no ha respondido o ha respondido con error.
+
+Los ejemplos completos de petición y respuesta irán en `api.md`.
+
+### 5.2 Contratos de datos
+
+Estos tipos de TypeScript son el "contrato" entre backend y frontend: los dos usan exactamente la misma forma de datos.
+
+```ts
+type SpotType = 'playa' | 'espigon' | 'roca'
+type WaterType = 'mar' // futuro: 'interior'
+
+interface Spot {
+  id: string          // UUID generado por el servidor
+  name: string
+  latitude: number
+  longitude: number
+  type: SpotType
+  waterType: WaterType
+  notes?: string
+  userId?: string     // futuro: usuarios
+  isPublic?: boolean  // futuro: compartir zonas
+  createdAt: string   // fecha ISO 8601
+  updatedAt: string
+}
+
+// Lo que envía el frontend para crear o editar una zona
+type CreateSpotInput = Pick<Spot, 'name' | 'latitude' | 'longitude' | 'type'> & { notes?: string }
+type UpdateSpotInput = Partial<CreateSpotInput>
+
+// Condiciones en un momento concreto
+interface ConditionsSnapshot {
+  time: string            // fecha y hora ISO 8601
+  airTemperature: number  // °C
+  pressure: number        // hPa
+  windSpeed: number       // km/h
+  windGusts: number       // km/h
+  windDirection: number   // grados
+  precipitation: number   // mm
+  marine?: {              // solo en zonas de mar
+    waveHeight: number    // m
+    wavePeriod: number    // s
+    waveDirection: number // grados
+    seaTemperature: number // °C
+  }
+}
+
+interface FishingIndex {
+  level: 'buena' | 'regular' | 'mala'
+  reasons: string[]       // por qué se ha dado esa valoración
+}
+
+// Respuesta de GET /api/v1/spots/:id/conditions
+interface SpotConditions {
+  spotId: string
+  generatedAt: string
+  current: ConditionsSnapshot & { pressureTrend: 'sube' | 'baja' | 'estable' }
+  hourly: ConditionsSnapshot[]
+  fishingIndex: FishingIndex
+  source: 'open-meteo'
+}
+
+// Formato común de los errores
+interface ApiError {
+  error: {
+    code: string     // por ejemplo 'VALIDATION_ERROR', 'NOT_FOUND', 'NO_MARINE_DATA'
+    message: string  // mensaje legible para mostrar al usuario
+  }
+}
+```
+
+Los tipos del backend estarán en `server/src/types/` y los del frontend en `src/types/`. El contrato del cliente de API se documentará en `api-client.md`.
+
+## 6. Qué datos se guardan en cada sitio
+
+| Dato | Dónde se guarda | Motivo |
+|---|---|---|
+| Zonas de pesca | **Servidor** (memoria) | Son los datos principales y la API es la única fuente de verdad |
+| Condiciones meteorológicas | **No se guardan** | Cambian continuamente; se piden a Open-Meteo cada vez |
+| Preferencias (unidades, tema) | **Cliente** (`localStorage`) | Son de cada usuario y de cada dispositivo, y no hace falta enviarlas al servidor |
+
+## 7. Flujo de datos
+
+Ejemplo: el usuario abre el detalle de una zona.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant P as SpotDetailPage
+    participant H as useSpotConditions
+    participant C as api/client.ts
+    participant A as Express (API)
+    participant S as weather.service
+    participant O as Open-Meteo
+
+    U->>P: Abre /spots/3
+    P->>H: useSpotConditions("3")
+    H->>C: getSpotConditions("3")
+    Note over H: estado = cargando
+    C->>A: GET /api/v1/spots/3/conditions
+    A->>A: Busca la zona en el repositorio
+    A->>S: Pide condiciones (lat, lon)
+    S->>O: Peticiones a la API marina y a la meteorológica
+    O-->>S: Datos en bruto
+    S-->>A: SpotConditions (limpio, tipado, con índice de pesca)
+    A-->>C: 200 + JSON
+    C-->>H: Datos tipados
+    Note over H: estado = datos (o error)
+    H-->>P: Datos
+    P-->>U: Muestra condiciones y previsión
+```
+
+Si algo falla por el camino (la zona no existe, Open-Meteo no responde…), la API devuelve el código de error correspondiente, el hook pasa al estado **error** y la página muestra el mensaje con un botón para reintentar.
+
+## 8. Índice de pesca orientativo
+
+Es una valoración sencilla, calculada en el backend (`services/`), a partir de tres factores. Esta es la propuesta inicial; los umbrales se pueden ajustar más adelante:
+
+| Factor | Buena | Regular | Mala |
+|---|---|---|---|
+| Altura de ola | < 1 m | 1 – 2 m | > 2 m |
+| Viento | < 20 km/h | 20 – 35 km/h | > 35 km/h |
+| Tendencia de la presión | Bajando suavemente | Estable | Subiendo rápido |
+
+La valoración final es la del factor más desfavorable de oleaje y viento, porque afectan a la seguridad y a si se puede pescar. La presión mejora o empeora un nivel. La respuesta incluye los motivos (`reasons`) para que el usuario entienda por qué se ha dado esa valoración.
+
+Es un indicador orientativo: la app mostrará siempre un aviso de que los datos proceden de modelos meteorológicos y no deben usarse como única fuente para decisiones de seguridad.
+
+## 9. Puntos de extensión (preparado para el futuro)
+
+La aplicación queda preparada para las mejoras futuras descritas en [idea.md](idea.md):
+
+| Punto de extensión | Qué permite en el futuro |
+|---|---|
+| **Capa `repositories/`** | Pasar de memoria a PostgreSQL en Neon (proyecto 6) cambiando solo esta capa. Rutas, controladores, servicios y frontend siguen igual |
+| **`weather.service` como único acceso a Open-Meteo** | Añadir otros proveedores (por ejemplo, AEMET) o una caché, sin tocar el resto |
+| **Campo `waterType` en `Spot`** | Ampliar la app a pesca de interior |
+| **Parte `marine` opcional en `ConditionsSnapshot`** | Las zonas de interior tendrán datos meteorológicos pero no marinos, sin cambiar el tipo |
+| **Campos opcionales `userId` e `isPublic`** | Añadir usuarios y zonas compartidas |
+| **Versión en la URL (`/api/v1`)** | Crear una `v2` de la API sin romper la actual |
+| **Feature flags (`src/config/features.ts`)** | Activar funcionalidades como el mapa o el diario cuando estén hechas |
+| **`.env.example` con `DATABASE_URL`** | La configuración de la base de datos ya está prevista |
+| **Servicio del tiempo con consulta por fecha y hora** | Base para el diario de capturas: guardar las condiciones del momento exacto de cada captura, aunque se apunte días después, usando los datos históricos de Open-Meteo |
+
+## 10. Limitaciones conocidas
+
+- **Datos en memoria:** las zonas se guardan en el servidor en memoria y se cargan unos datos de ejemplo al arrancar. En Vercel el servidor se reinicia cada cierto tiempo y en cada despliegue, así que los cambios pueden perderse. Es una limitación asumida en esta fase y se resuelve en el proyecto 6.
+- **Sin usuarios:** todos los que usan la app ven y modifican las mismas zonas.
+- **Datos orientativos:** proceden de modelos meteorológicos por horas y por zonas de varios kilómetros, no de una estación en el punto exacto.
+- **Uso no comercial:** Open-Meteo es gratuito para uso no comercial, que es el caso de esta app.
+
+## 11. Despliegue
+
+Frontend y backend se despliegan juntos en un único proyecto de Vercel:
+
+- El frontend se compila con `npm run build` y Vercel sirve los archivos estáticos.
+- La API de Express se ejecuta como función de Vercel en la ruta `/api`, reutilizando `server/src/app.ts`.
+- Como ambos están en la misma dirección, el frontend llama a `/api/v1/...` igual en desarrollo (gracias al proxy de Vite) que en producción.
+
+El proceso completo irá en `deployment.md`.
