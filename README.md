@@ -1,0 +1,76 @@
+# pesca-fullstack
+
+> Nombre provisional. El nombre definitivo de la aplicación está por decidir.
+
+Aplicación web para pescadores de costa: guarda tus zonas de pesca y consulta en cada una el oleaje, el viento, la presión y la temperatura, tanto en el momento actual como en la previsión por horas. Diseñada sobre todo para usarse desde el móvil.
+
+Proyecto de la **Fase 5: integración y despliegue de una aplicación fullstack** con React, TypeScript, Tailwind CSS, Node.js y Express.
+
+## Enlaces
+
+- **Tablero de Trello:** [pesca-fullstack · Fase 5](https://trello.com/b/vJTkzRSy/pesca-fullstack-fase-5)
+- **Aplicación desplegada:** pendiente
+- **API desplegada:** pendiente
+
+## Tecnologías
+
+| Parte | Tecnologías |
+|---|---|
+| Frontend | React, TypeScript, Tailwind CSS, React Router, Vite |
+| Backend | Node.js, Express, TypeScript |
+| Datos meteorológicos | [Open-Meteo](https://open-meteo.com/) (API pública y gratuita) |
+| Organización | Kanban en Trello |
+| Despliegue | Vercel |
+
+## Cómo ejecutarlo en local
+
+**Requisitos:** Node.js 22 o superior y Git.
+
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/alfredo93rh/pesca-fullstack.git
+cd pesca-fullstack
+
+# 2. Instalar las dependencias
+npm install
+
+# 3. (Opcional) Crear el archivo de variables de entorno a partir de la plantilla
+cp .env.example .env
+
+# 4. Arrancar frontend y backend a la vez
+npm run dev
+```
+
+- Frontend: http://localhost:5173
+- API: http://localhost:3000 (desde el frontend se accede a través de `/api`)
+
+### Scripts disponibles
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Arranca frontend y backend a la vez |
+| `npm run dev:web` | Arranca solo el frontend (Vite) |
+| `npm run dev:api` | Arranca solo el backend (Express) |
+| `npm run build` | Comprueba los tipos y genera la versión de producción |
+| `npm run lint` | Revisa el código con ESLint |
+| `npm run preview` | Sirve la versión de producción en local |
+
+## Estructura del proyecto
+
+```
+pesca-fullstack/
+├── docs/          Documentación del proyecto
+├── server/src/    Backend (Express): routes, controllers, services, repositories, config
+└── src/           Frontend (React): components, pages, hooks, context, api, types, utils
+```
+
+## Documentación
+
+- [Metodologías ágiles](docs/agile.md)
+- [Idea del proyecto](docs/idea.md)
+
+El resto de documentos (`project-management.md`, `design.md`, `components.md`, `hooks.md`, `context.md`, `routing.md`, `forms.md`, `api.md`, `api-client.md`, `testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
+
+## Autor
+
+Alfredo Ramírez Herrero · [GitHub](https://github.com/alfredo93rh)

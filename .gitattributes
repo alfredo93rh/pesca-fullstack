@@ -1,0 +1,13 @@
+# Normaliza los finales de línea a LF (formato Linux) en todos los archivos de texto.
+# Así el repositorio es igual en Windows, Linux y en Vercel (que compila en Linux).
+* text=auto eol=lf
+
+# Archivos binarios: Git no debe tocarlos
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
