@@ -1,0 +1,408 @@
+# Documentación de la API
+
+API REST del backend (Express). Gestiona las zonas de pesca y devuelve las condiciones meteorológicas de cada una a partir de los datos de [Open-Meteo](https://open-meteo.com/).
+
+## Información general
+
+| | |
+|---|---|
+| **URL base en local** | `http://localhost:3000/api/v1` (desde el frontend, `/api/v1` gracias al proxy de Vite) |
+| **URL base en producción** | pendiente (se añadirá tras el despliegue en Vercel) |
+| **Formato** | JSON en peticiones y respuestas (`Content-Type: application/json`) |
+| **Versión** | `v1`, incluida en la URL |
+| **Autenticación** | No tiene (mejora futura: usuarios) |
+
+### Resumen de endpoints
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | [`/health`](#get-health) | Comprueba que la API funciona |
+| `GET` | [`/spots`](#get-spots) | Lista todas las zonas |
+| `GET` | [`/spots/:id`](#get-spotsid) | Devuelve una zona |
+| `POST` | [`/spots`](#post-spots) | Crea una zona |
+| `PATCH` | [`/spots/:id`](#patch-spotsid) | Modifica una zona |
+| `DELETE` | [`/spots/:id`](#delete-spotsid) | Elimina una zona |
+| `GET` | [`/spots/:id/conditions`](#get-spotsidconditions) | Condiciones actuales, previsión por horas e índice de pesca |
+
+### Formato de los errores
+
+Todas las respuestas de error tienen la misma forma:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "La latitud debe estar entre -90 y 90"
+  }
+}
+```
+
+| Código HTTP | `code` | Cuándo ocurre |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Los datos enviados no son válidos |
+| `400` | `INVALID_JSON` | El cuerpo de la petición no es un JSON válido |
+| `400` | `NO_MARINE_DATA` | La ubicación de la zona no tiene datos marinos (no está en la costa) |
+| `404` | `NOT_FOUND` | La zona o la ruta no existen |
+| `500` | `INTERNAL_ERROR` | Error inesperado en el servidor |
+| `502` | `UPSTREAM_ERROR` | Open-Meteo no responde o devuelve un error |
+
+El campo `message` está pensado para mostrarlo directamente al usuario.
+
+---
+
+## Objeto `Spot` (zona de pesca)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | `string` | Identificador único (UUID), generado por el servidor |
+| `name` | `string` | Nombre de la zona (1 a 60 caracteres) |
+| `latitude` | `number` | Latitud, entre -90 y 90 (se guarda con 5 decimales) |
+| `longitude` | `number` | Longitud, entre -180 y 180 (se guarda con 5 decimales) |
+| `type` | `string` | Tipo de sitio: `playa`, `espigon` o `roca` |
+| `waterType` | `string` | Tipo de agua. De momento siempre `mar` (futuro: `interior`) |
+| `notes` | `string` (opcional) | Notas del usuario (máximo 500 caracteres) |
+| `createdAt` | `string` | Fecha de creación (ISO 8601) |
+| `updatedAt` | `string` | Fecha de la última modificación (ISO 8601) |
+
+---
+
+## `GET /health`
+
+Comprueba que la API está funcionando.
+
+**Respuesta `200`**
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2026-12-23T13:45:13.212Z"
+}
+```
+
+---
+
+## `GET /spots`
+
+Devuelve la lista de todas las zonas.
+
+**Respuesta `200`**
+
+```json
+[
+  {
+    "id": "a1b2c3d4-0001-4000-8000-000000000001",
+    "name": "Playa de la Concha",
+    "latitude": 43.318,
+    "longitude": -1.987,
+    "type": "playa",
+    "waterType": "mar",
+    "notes": "Zona de ejemplo. Mejor con marea subiendo.",
+    "createdAt": "2026-12-23T14:23:11.921Z",
+    "updatedAt": "2026-12-23T14:23:11.921Z"
+  },
+  {
+    "id": "a1b2c3d4-0002-4000-8000-000000000002",
+    "name": "Espigón de la Malvarrosa",
+    "latitude": 39.47,
+    "longitude": -0.322,
+    "type": "espigon",
+    "waterType": "mar",
+    "createdAt": "2026-12-23T14:23:11.921Z",
+    "updatedAt": "2026-12-23T14:23:11.921Z"
+  }
+]
+```
+
+---
+
+## `GET /spots/:id`
+
+Devuelve una zona por su `id`.
+
+**Ejemplo:** `GET /api/v1/spots/a1b2c3d4-0002-4000-8000-000000000002`
+
+**Respuesta `200`**
+
+```json
+{
+  "id": "a1b2c3d4-0002-4000-8000-000000000002",
+  "name": "Espigón de la Malvarrosa",
+  "latitude": 39.47,
+  "longitude": -0.322,
+  "type": "espigon",
+  "waterType": "mar",
+  "createdAt": "2026-12-23T14:23:11.921Z",
+  "updatedAt": "2026-12-23T14:23:11.921Z"
+}
+```
+
+**Respuesta `404`**
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "No existe ninguna zona con id no-existe"
+  }
+}
+```
+
+---
+
+## `POST /spots`
+
+Crea una zona nueva.
+
+**Cuerpo de la petición**
+
+| Campo | Obligatorio | Validación |
+|---|---|---|
+| `name` | Sí | Texto de 1 a 60 caracteres (se eliminan los espacios del principio y del final) |
+| `latitude` | Sí | Número entre -90 y 90 |
+| `longitude` | Sí | Número entre -180 y 180 |
+| `type` | Sí | `playa`, `espigon` o `roca` |
+| `notes` | No | Texto de hasta 500 caracteres |
+
+```json
+{
+  "name": "Puerto de prueba",
+  "latitude": 43.36234567,
+  "longitude": -8.41,
+  "type": "espigon",
+  "notes": "Mejor al amanecer"
+}
+```
+
+**Respuesta `201`**: la zona creada, con su `id` y sus fechas. Las coordenadas se redondean a 5 decimales.
+
+```json
+{
+  "id": "3f5efeb0-fe5a-48c8-a528-90e734aea044",
+  "name": "Puerto de prueba",
+  "latitude": 43.36235,
+  "longitude": -8.41,
+  "type": "espigon",
+  "notes": "Mejor al amanecer",
+  "waterType": "mar",
+  "createdAt": "2026-12-23T14:23:15.267Z",
+  "updatedAt": "2026-12-23T14:23:15.267Z"
+}
+```
+
+**Respuestas `400`** (ejemplos)
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "El nombre es obligatorio" } }
+```
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "La latitud debe ser un número" } }
+```
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "El tipo de zona debe ser uno de: playa, espigon, roca" } }
+```
+
+```json
+{ "error": { "code": "INVALID_JSON", "message": "El cuerpo de la petición no es un JSON válido" } }
+```
+
+---
+
+## `PATCH /spots/:id`
+
+Modifica una zona. Solo se envían los campos que se quieren cambiar (con las mismas validaciones que en `POST`), y tiene que haber al menos uno.
+
+**Ejemplo:** `PATCH /api/v1/spots/a1b2c3d4-0001-4000-8000-000000000001`
+
+```json
+{
+  "name": "Concha (editada)"
+}
+```
+
+**Respuesta `200`**: la zona completa ya modificada, con `updatedAt` actualizado.
+
+```json
+{
+  "id": "a1b2c3d4-0001-4000-8000-000000000001",
+  "name": "Concha (editada)",
+  "latitude": 43.318,
+  "longitude": -1.987,
+  "type": "playa",
+  "waterType": "mar",
+  "notes": "Zona de ejemplo. Mejor con marea subiendo.",
+  "createdAt": "2026-12-23T14:23:11.921Z",
+  "updatedAt": "2026-12-23T14:23:15.305Z"
+}
+```
+
+**Respuestas de error**
+
+- `400`: algún campo no es válido, o el cuerpo está vacío (`"Debes enviar al menos un campo para modificar"`).
+- `404`: la zona no existe.
+
+---
+
+## `DELETE /spots/:id`
+
+Elimina una zona.
+
+**Ejemplo:** `DELETE /api/v1/spots/a1b2c3d4-0003-4000-8000-000000000003`
+
+**Respuesta `204`**: sin contenido. La zona se ha eliminado.
+
+**Respuesta `404`**: la zona no existe (por ejemplo, porque ya se había eliminado).
+
+---
+
+## `GET /spots/:id/conditions`
+
+Devuelve las condiciones meteorológicas de una zona: las actuales, la previsión de las próximas 24 horas y el índice de pesca orientativo.
+
+El backend consulta a la vez la API meteorológica y la API marina de Open-Meteo con las coordenadas de la zona, combina los datos hora a hora y calcula la tendencia de la presión y el índice de pesca.
+
+**Ejemplo:** `GET /api/v1/spots/a1b2c3d4-0003-4000-8000-000000000003/conditions`
+
+**Respuesta `200`** (datos reales; la previsión `hourly` se ha recortado a 2 de sus 24 horas)
+
+```json
+{
+  "spotId": "a1b2c3d4-0003-4000-8000-000000000003",
+  "generatedAt": "2026-12-23T15:05:20.922Z",
+  "timezone": "Europe/Madrid",
+  "current": {
+    "time": "2026-12-23T16:00",
+    "airTemperature": 15.5,
+    "pressure": 1028.1,
+    "windSpeed": 21.7,
+    "windGusts": 38.2,
+    "windDirection": 85,
+    "precipitation": 0,
+    "marine": {
+      "waveHeight": 0.94,
+      "wavePeriod": 4.7,
+      "waveDirection": 70,
+      "seaTemperature": 15.6
+    },
+    "pressureTrend": "estable",
+    "pressureChange3h": 0.3
+  },
+  "hourly": [
+    {
+      "time": "2026-12-23T16:00",
+      "airTemperature": 15.5,
+      "pressure": 1028.1,
+      "windSpeed": 21.7,
+      "windGusts": 38.2,
+      "windDirection": 85,
+      "precipitation": 0,
+      "marine": { "waveHeight": 0.94, "wavePeriod": 4.7, "waveDirection": 70, "seaTemperature": 15.6 }
+    },
+    {
+      "time": "2026-12-23T17:00",
+      "airTemperature": 15,
+      "pressure": 1028.6,
+      "windSpeed": 20.5,
+      "windGusts": 38.2,
+      "windDirection": 87,
+      "precipitation": 0,
+      "marine": { "waveHeight": 0.94, "wavePeriod": 4.8, "waveDirection": 74, "seaTemperature": 15.6 }
+    }
+  ],
+  "fishingIndex": {
+    "level": "regular",
+    "reasons": [
+      "Viento constante de 21.7 km/h, moderado (regular)",
+      "Olas de 0.94 m (buena)",
+      "Rachas puntuales de hasta 38.2 km/h (regular)",
+      "Presión estable (0.3 hPa en 3 h)"
+    ],
+    "warnings": [
+      "El viento es moderado la mayor parte del tiempo (21.7 km/h), pero puede haber rachas puntuales de hasta 38.2 km/h que dificulten el lance o muevan el sedal en algunos momentos."
+    ]
+  },
+  "source": "open-meteo"
+}
+```
+
+### Campos de la respuesta
+
+| Campo | Descripción |
+|---|---|
+| `timezone` | Zona horaria de la ubicación. Las horas (`time`) están en hora local de esa zona |
+| `current` | Condiciones de la hora actual |
+| `current.pressureTrend` | `sube`, `baja` o `estable`, comparando con hace 3 horas (cambio de 1 hPa o más) |
+| `current.pressureChange3h` | Diferencia de presión respecto a hace 3 horas, en hPa |
+| `hourly` | Condiciones hora a hora de las próximas 24 horas (la primera es la actual) |
+| `marine` | Datos del mar. Solo aparece en zonas de mar |
+| `fishingIndex.level` | `buena`, `regular` o `mala` |
+| `fishingIndex.reasons` | Un motivo por cada factor que se ha tenido en cuenta |
+| `fishingIndex.warnings` | Avisos a destacar en la interfaz (por ejemplo, rachas fuertes). Puede estar vacío |
+
+**Unidades:** temperaturas en °C, presión en hPa, viento y rachas en km/h, direcciones en grados (de dónde viene el viento o el oleaje; 0° = norte), precipitación en mm, altura de ola en metros y periodo de ola en segundos.
+
+Los criterios del índice de pesca están explicados en [design.md](design.md#8-índice-de-pesca-orientativo).
+
+**Respuestas de error**
+
+- `404`: la zona no existe.
+- `400` `NO_MARINE_DATA`: la ubicación no tiene datos marinos.
+
+  ```json
+  {
+    "error": {
+      "code": "NO_MARINE_DATA",
+      "message": "No hay datos marinos para esta ubicación. Comprueba que la zona está en la costa."
+    }
+  }
+  ```
+
+- `502` `UPSTREAM_ERROR`: Open-Meteo no responde en 8 segundos o devuelve un error.
+
+  ```json
+  {
+    "error": {
+      "code": "UPSTREAM_ERROR",
+      "message": "No se ha podido conectar con el servicio meteorológico"
+    }
+  }
+  ```
+
+---
+
+## Cómo probar la API
+
+**Peticiones GET:** basta con abrir la URL en el navegador, por ejemplo `http://localhost:5173/api/v1/spots`.
+
+**Resto de peticiones desde PowerShell** (Windows):
+
+```powershell
+# Crear una zona
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/v1/spots `
+  -ContentType "application/json" `
+  -Body '{"name":"Mi zona","latitude":43.36,"longitude":-8.41,"type":"espigon"}'
+
+# Modificar una zona
+Invoke-RestMethod -Method Patch -Uri http://localhost:3000/api/v1/spots/<id> `
+  -ContentType "application/json" -Body '{"name":"Nuevo nombre"}'
+
+# Eliminar una zona
+Invoke-RestMethod -Method Delete -Uri http://localhost:3000/api/v1/spots/<id>
+```
+
+**Desde Linux o macOS** (con `curl`):
+
+```bash
+curl -X POST http://localhost:3000/api/v1/spots \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Mi zona","latitude":43.36,"longitude":-8.41,"type":"espigon"}'
+```
+
+También se puede usar Postman.
+
+## Limitaciones
+
+- Las zonas se guardan **en memoria**: al reiniciar el servidor se vuelven a cargar las 3 zonas de ejemplo y se pierden los cambios. Se resolverá con la base de datos del proyecto 6.
+- No hay usuarios: todas las peticiones ven y modifican las mismas zonas.
+- Los datos meteorológicos son orientativos y proceden de modelos de Open-Meteo, que es gratuito para uso no comercial.

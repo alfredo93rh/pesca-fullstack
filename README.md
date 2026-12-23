@@ -70,8 +70,10 @@ pesca-fullstack/
 - [Idea del proyecto](docs/idea.md)
 - [Organización del proyecto](docs/project-management.md)
 - [Arquitectura de la aplicación](docs/design.md)
+- [Documentación de la API](docs/api.md)
+- [Capa de red del frontend y contrato de tipos](docs/api-client.md)
 
-El resto de documentos (`components.md`, `hooks.md`, `context.md`, `routing.md`, `forms.md`, `api.md`, `api-client.md`, `testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
+El resto de documentos (`components.md`, `hooks.md`, `context.md`, `routing.md`, `forms.md`, `testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
 
 ## Autor
 
