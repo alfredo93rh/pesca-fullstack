@@ -14,3 +14,4 @@ export class HttpError extends Error {
 
 export const badRequest = (message: string) => new HttpError(400, 'VALIDATION_ERROR', message)
 export const notFound = (message: string) => new HttpError(404, 'NOT_FOUND', message)
+export const upstreamError = (message: string) => new HttpError(502, 'UPSTREAM_ERROR', message)

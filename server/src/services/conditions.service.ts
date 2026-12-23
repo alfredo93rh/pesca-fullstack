@@ -1,0 +1,22 @@
+import type { Spot } from '../types/spot'
+import type { SpotConditions } from '../types/conditions'
+import { calculateFishingIndex } from './fishingIndex.service'
+import { getMarineWeather } from './weather.service'
+
+// Junta todo lo necesario para la respuesta de condiciones de una zona:
+// los datos del tiempo y el índice de pesca.
+export async function getSpotConditions(spot: Spot): Promise<SpotConditions> {
+  // De momento todas las zonas son de mar. Con la pesca de interior,
+  // aquí se elegiría la función según spot.waterType.
+  const weather = await getMarineWeather(spot.latitude, spot.longitude)
+
+  return {
+    spotId: spot.id,
+    generatedAt: new Date().toISOString(),
+    timezone: weather.timezone,
+    current: weather.current,
+    hourly: weather.hourly,
+    fishingIndex: calculateFishingIndex(weather.current),
+    source: 'open-meteo',
+  }
+}

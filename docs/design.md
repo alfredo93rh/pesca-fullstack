@@ -195,13 +195,18 @@ interface ConditionsSnapshot {
 interface FishingIndex {
   level: 'buena' | 'regular' | 'mala'
   reasons: string[]       // por qué se ha dado esa valoración
+  warnings: string[]      // avisos a destacar (por ejemplo, rachas fuertes)
 }
 
 // Respuesta de GET /api/v1/spots/:id/conditions
 interface SpotConditions {
   spotId: string
   generatedAt: string
-  current: ConditionsSnapshot & { pressureTrend: 'sube' | 'baja' | 'estable' }
+  timezone: string        // zona horaria de la ubicación (por ejemplo 'Europe/Madrid')
+  current: ConditionsSnapshot & {
+    pressureTrend: 'sube' | 'baja' | 'estable'
+    pressureChange3h: number // hPa de diferencia respecto a hace 3 horas
+  }
   hourly: ConditionsSnapshot[]
   fishingIndex: FishingIndex
   source: 'open-meteo'
@@ -267,9 +272,21 @@ Es una valoración sencilla, calculada en el backend (`services/`), a partir de 
 |---|---|---|---|
 | Altura de ola | < 1 m | 1 – 2 m | > 2 m |
 | Viento | < 20 km/h | 20 – 35 km/h | > 35 km/h |
+| Rachas de viento | < 30 km/h | 30 – 50 km/h | > 50 km/h |
 | Tendencia de la presión | Bajando suavemente | Estable | Subiendo rápido |
 
-La valoración final es la del factor más desfavorable de oleaje y viento, porque afectan a la seguridad y a si se puede pescar. La presión mejora o empeora un nivel. La respuesta incluye los motivos (`reasons`) para que el usuario entienda por qué se ha dado esa valoración.
+La tendencia se calcula comparando la presión actual con la de hace 3 horas: *sube* si ha subido 1 hPa o más, *baja* si ha bajado 1 hPa o más, y *estable* en otro caso. "Bajando suavemente" es una bajada de entre 1 y 3 hPa; "subiendo rápido", una subida de 2 hPa o más.
+
+Cómo se combinan:
+
+1. **Oleaje y viento constante** deciden la valoración base: manda el más desfavorable de los dos, porque afectan a la seguridad y a si se puede pescar.
+2. **Las rachas** son momentos puntuales, así que no deciden la valoración por sí solas: si son fuertes y peores que el resto de condiciones, la bajan **un nivel como mucho**.
+3. **La presión** mejora o empeora la valoración un nivel.
+
+La respuesta incluye:
+
+- **`reasons`**: un motivo por cada factor, para que el usuario entienda la valoración.
+- **`warnings`**: avisos que la interfaz destacará. Por ejemplo, cuando hay rachas fuertes se explica la diferencia: *"El viento es flojo la mayor parte del tiempo (10 km/h), pero puede haber rachas puntuales de hasta 55 km/h que dificulten el lance o muevan el sedal en algunos momentos."* Así el usuario no se guía solo por el valor de las rachas ni solo por el del viento medio.
 
 Es un indicador orientativo: la app mostrará siempre un aviso de que los datos proceden de modelos meteorológicos y no deben usarse como única fuente para decisiones de seguridad.
 
