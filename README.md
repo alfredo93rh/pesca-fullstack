@@ -68,8 +68,9 @@ pesca-fullstack/
 
 - [Metodologías ágiles](docs/agile.md)
 - [Idea del proyecto](docs/idea.md)
+- [Organización del proyecto](docs/project-management.md)
 
-El resto de documentos (`project-management.md`, `design.md`, `components.md`, `hooks.md`, `context.md`, `routing.md`, `forms.md`, `api.md`, `api-client.md`, `testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
+El resto de documentos (`design.md`, `components.md`, `hooks.md`, `context.md`, `routing.md`, `forms.md`, `api.md`, `api-client.md`, `testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
 
 ## Autor
 
