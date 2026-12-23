@@ -106,6 +106,17 @@ flowchart LR
 | **Services** | `services/` | La lógica de negocio: reglas de las zonas, llamadas a Open-Meteo, cálculo del índice de pesca |
 | **Repositories** | `repositories/` | El acceso a los datos. Ahora, un array en memoria; en el proyecto 6, PostgreSQL |
 
+Carpetas de apoyo:
+
+| Carpeta | Contenido |
+|---|---|
+| `validators/` | Funciones que validan los datos de entrada; las usan los controladores |
+| `middlewares/` | El middleware de errores y el de rutas no encontradas (404) |
+| `utils/` | La clase `HttpError`, para lanzar errores con su código HTTP desde cualquier capa |
+| `types/` | Los tipos de TypeScript (`Spot`, `ApiError`…) |
+| `data/` | Los datos de ejemplo que se cargan al arrancar |
+| `config/` | La configuración leída de las variables de entorno |
+
 Cada capa solo habla con la siguiente. Por ejemplo, un controlador nunca toca el array de datos directamente: se lo pide al service, y el service al repositorio.
 
 **Validación en la frontera de red:** los datos que llegan del exterior (el cuerpo de un `POST`, el `id` de la URL) se validan en el controlador antes de pasar a las demás capas. Si algo no es válido, se responde `400` con un mensaje claro y la petición no sigue.

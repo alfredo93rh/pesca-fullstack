@@ -27,5 +27,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.node,
     },
+    rules: {
+      // Permite parámetros sin usar si empiezan por "_" (por ejemplo, _req o _next en Express)
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
 ])

@@ -1,5 +1,7 @@
 import express from 'express'
+import { errorHandler, notFoundHandler } from './middlewares/errorHandler'
 import { healthRouter } from './routes/health.routes'
+import { spotsRouter } from './routes/spots.routes'
 
 // Crea y configura la aplicación de Express.
 // Está separada de index.ts para poder reutilizarla al desplegar en Vercel.
@@ -10,3 +12,10 @@ app.use(express.json())
 
 // Rutas de la API, todas bajo /api/v1
 app.use('/api/v1/health', healthRouter)
+app.use('/api/v1/spots', spotsRouter)
+
+// Rutas de la API que no existen → 404
+app.use('/api', notFoundHandler)
+
+// Middleware de errores: siempre el último
+app.use(errorHandler)
