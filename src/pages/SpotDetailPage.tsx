@@ -1,59 +1,101 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { api, ApiClientError } from '../api/client'
-import type { Spot } from '../types'
+import { useCallback, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { api } from '../api/client'
+import { SpotConditionsSection } from '../components/conditions/SpotConditionsSection'
+import { Button } from '../components/ui/Button'
+import { buttonClasses } from '../components/ui/buttonStyles'
+import { ErrorMessage } from '../components/ui/ErrorMessage'
+import { Loader } from '../components/ui/Loader'
+import { Modal } from '../components/ui/Modal'
+import { useSpot } from '../hooks/useSpots'
+import { getErrorMessage } from '../utils/errors'
+import { formatNumber } from '../utils/format'
+import { SPOT_TYPE_LABELS } from '../utils/labels'
 
 // Página de detalle de una zona: /spots/:id
 // useParams() lee el ":id" de la URL. Por ejemplo, en /spots/abc123 devuelve { id: 'abc123' }.
-// Provisional: las condiciones, la previsión por horas y el índice de pesca se añadirán
-// en la tarjeta "Detalle de zona".
+// Pendiente (tarjeta "Detalle de zona"): previsión por horas y avisos de seguridad.
 export function SpotDetailPage() {
   const { id = '' } = useParams()
-  const [spot, setSpot] = useState<Spot | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const { spot, loading, error } = useSpot(id)
 
-  useEffect(() => {
-    api
-      .getSpot(id)
-      .then(setSpot)
-      .catch((err: unknown) => {
-        setError(err instanceof ApiClientError ? err.message : 'Error desconocido')
-      })
-  }, [id])
+  // Estado del modal de borrado
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  if (error) {
+  // useCallback: el Modal usa onCancel dentro de un useEffect (tecla Escape).
+  // Si la función fuera nueva en cada render, ese efecto se repetiría sin necesidad.
+  const closeModal = useCallback(() => {
+    setConfirmOpen(false)
+    setDeleteError(null)
+  }, [])
+
+  const handleDelete = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await api.deleteSpot(id)
+      navigate('/', { replace: true }) // replace: al volver atrás no se vuelve a la zona borrada
+    } catch (err) {
+      setDeleteError(getErrorMessage(err))
+      setDeleting(false)
+    }
+  }, [id, navigate])
+
+  if (loading) return <Loader message="Cargando zona…" />
+
+  if (error || !spot) {
     return (
-      <section>
-        <p className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>
-        <Link to="/" className="mt-4 inline-block text-sky-700 underline">
+      <section className="space-y-4">
+        <ErrorMessage message={error ?? 'No se ha encontrado la zona.'} />
+        <Link to="/" className={buttonClasses('secondary')}>
           Volver a mis zonas
         </Link>
       </section>
     )
   }
 
-  if (!spot) return <p className="text-slate-500">Cargando zona…</p>
-
   return (
-    <section>
-      <Link to="/" className="text-sm text-sky-700">
-        ← Mis zonas
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-sky-800">{spot.name}</h1>
-      <p className="text-slate-500">
-        {spot.type} · {spot.latitude}, {spot.longitude}
-      </p>
-
-      <div className="mt-6 rounded-xl bg-white p-4 text-slate-500 shadow-sm">
-        Aquí irán las condiciones actuales, la previsión por horas y el índice de pesca.
+    <section className="space-y-4">
+      <div>
+        <Link to="/" className="text-sm text-sky-700">
+          ← Mis zonas
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold text-sky-800">{spot.name}</h1>
+        <p className="text-slate-500">
+          {SPOT_TYPE_LABELS[spot.type]} · {formatNumber(spot.latitude, 5)}, {formatNumber(spot.longitude, 5)}
+        </p>
+        {spot.notes && <p className="mt-2 text-slate-600">{spot.notes}</p>}
       </div>
 
-      <Link
-        to={`/spots/${spot.id}/edit`}
-        className="mt-6 inline-block rounded-xl border border-sky-600 px-4 py-2 font-semibold text-sky-700 hover:bg-sky-50"
+      {/* Condiciones actuales e índice de pesca (carga, error con reintentar y datos) */}
+      <SpotConditionsSection spotId={spot.id} />
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Link to={`/spots/${spot.id}/edit`} className={buttonClasses('secondary')}>
+          Editar zona
+        </Link>
+        <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+          Borrar zona
+        </Button>
+      </div>
+
+      <Modal
+        open={confirmOpen}
+        title="¿Borrar esta zona?"
+        confirmLabel="Borrar"
+        danger
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={closeModal}
       >
-        Editar zona
-      </Link>
+        <p>
+          Se borrará <strong>{spot.name}</strong>. Esta acción no se puede deshacer.
+        </p>
+        {deleteError && <p className="mt-2 text-sm text-red-700">{deleteError}</p>}
+      </Modal>
     </section>
   )
 }

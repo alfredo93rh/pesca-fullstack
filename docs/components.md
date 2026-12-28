@@ -1,0 +1,255 @@
+# Componentes
+
+En este documento explico los componentes reutilizables de la aplicación: para qué sirve cada uno, qué props recibe y dónde se usa.
+
+## 1. Cómo están organizados
+
+```
+src/components/
+├── layout/       Estructura común de todas las páginas
+│   └── Layout.tsx
+├── ui/           Piezas genéricas, no saben nada de pesca (se podrían usar en otra app)
+│   ├── Button.tsx
+│   ├── buttonStyles.ts
+│   ├── Card.tsx
+│   ├── ErrorMessage.tsx
+│   ├── FormField.tsx
+│   ├── Loader.tsx
+│   └── Modal.tsx
+├── spots/        Componentes de las zonas de pesca
+│   ├── SpotCard.tsx
+│   └── SpotList.tsx
+└── conditions/   Componentes de las condiciones y el índice de pesca
+    ├── ConditionsPanel.tsx
+    ├── FishingIndexBadge.tsx
+    ├── FishingIndexCard.tsx
+    └── SpotConditionsSection.tsx
+```
+
+He separado los componentes **genéricos** (`ui/`) de los **del dominio** de la app (`spots/` y `conditions/`). Los de `ui/` reciben todo por props y no llaman a la API, así que se pueden reutilizar en cualquier parte. Los del dominio saben qué es una zona o un índice de pesca.
+
+Las **páginas** (`src/pages/`) no son componentes reutilizables: cada una corresponde a una ruta y se construye juntando componentes.
+
+## 2. Props tipadas
+
+Cada componente define sus props con una `interface` de TypeScript. Así, si se me olvida una prop obligatoria o le paso un valor del tipo equivocado, el editor y `npm run build` me avisan antes de ejecutar nada.
+
+```tsx
+interface ErrorMessageProps {
+  message: string
+  onRetry?: () => void // El "?" la hace opcional
+}
+
+export function ErrorMessage({ message, onRetry }: ErrorMessageProps) { ... }
+```
+
+Los datos que vienen de la API (`Spot`, `CurrentConditions`, `FishingIndex`…) usan los **mismos tipos que el backend** (ver `docs/api-client.md`), así que los componentes que los muestran están alineados con lo que devuelve la API.
+
+## 3. Composición de componentes
+
+Composición significa construir componentes grandes juntando otros más pequeños, en lugar de hacer uno enorme que lo haga todo. En la app se usa de dos formas:
+
+**a) Un componente que usa otros dentro:**
+
+```
+SpotList ──> SpotCard (una por zona)
+
+SpotConditionsSection ──┬──> Loader          (cargando)
+                        ├──> ErrorMessage    (error)
+                        ├──> FishingIndexCard ──> Card + FishingIndexBadge
+                        └──> ConditionsPanel  ──> Card
+```
+
+**b) La prop `children`:** el componente no sabe qué va a contener, solo lo envuelve. Por ejemplo `Card` pone el fondo blanco, los bordes y la sombra, y dentro va lo que se le pase:
+
+```tsx
+<Card title="Ubicación">
+  <Button onClick={requestPosition}>Usar mi ubicación actual</Button>
+</Card>
+```
+
+`FormField` y `Modal` funcionan igual: `FormField` pone la etiqueta y el mensaje de error alrededor de cualquier campo (`<input>`, `<select>`…), y `Modal` muestra cualquier contenido en una ventana de confirmación.
+
+## 4. Componentes genéricos (`ui/`)
+
+### Button
+
+Botón con estilos comunes. Acepta **todas las props de un `<button>` normal** (`onClick`, `disabled`, `type`…) gracias a `extends ButtonHTMLAttributes<HTMLButtonElement>`, más estas:
+
+| Prop | Tipo | Por defecto | Para qué |
+|---|---|---|---|
+| `variant` | `'primary' \| 'secondary' \| 'danger' \| 'ghost'` | `'primary'` | Color del botón |
+| `fullWidth` | `boolean` | `false` | Ocupa todo el ancho (útil en el móvil) |
+
+Por defecto es `type="button"`, para que un botón dentro de un formulario no lo envíe sin querer.
+
+Los estilos están en `buttonStyles.ts` (`buttonClasses()`), porque los enlaces de React Router (`<Link>`) también necesitan a veces aspecto de botón, como "Nueva zona" o "Editar zona". Así botones y enlaces se ven igual sin repetir las clases de Tailwind.
+
+### Card
+
+Contenedor con fondo blanco, bordes redondeados y sombra.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `children` | `ReactNode` | Contenido |
+| `title` | `string` (opcional) | Título de la tarjeta |
+| `className` | `string` (opcional) | Clases extra de Tailwind |
+
+### Loader
+
+Indicador de carga con un círculo que gira (`animate-spin` de Tailwind). Es el estado **"cargando"** de las peticiones a la API.
+
+| Prop | Tipo | Por defecto |
+|---|---|---|
+| `message` | `string` | `'Cargando…'` |
+
+Lleva `role="status"` para que los lectores de pantalla anuncien que algo se está cargando.
+
+### ErrorMessage
+
+Mensaje de error en rojo. Es el estado **"error"** de las peticiones a la API.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `message` | `string` | Texto del error (normalmente el que devuelve la API) |
+| `onRetry` | `() => void` (opcional) | Si se pasa, aparece el botón **Reintentar** |
+
+Lleva `role="alert"` para que los lectores de pantalla lo lean en cuanto aparece.
+
+### Modal
+
+Ventana de confirmación que aparece encima de la página. Se usa para confirmar el **borrado de una zona**.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `open` | `boolean` | Si se muestra o no |
+| `title` | `string` | Título |
+| `children` | `ReactNode` | Texto o contenido |
+| `confirmLabel` / `cancelLabel` | `string` | Textos de los botones |
+| `danger` | `boolean` | Botón de confirmar en rojo |
+| `loading` | `boolean` | Desactiva los botones mientras se procesa (por ejemplo, mientras se borra) |
+| `onConfirm` / `onCancel` | `() => void` | Qué hacer al confirmar o cancelar |
+
+Detalles:
+- Se cierra pulsando **Cancelar**, la tecla **Escape** o haciendo clic **fuera** de la ventana.
+- Un clic **dentro** no lo cierra (`event.stopPropagation()`).
+- En el **móvil** sale pegado abajo, cerca del pulgar, y en pantallas grandes, centrado.
+- La tecla Escape se escucha con un `useEffect` (explicado en `docs/hooks.md`).
+
+### FormField
+
+Envoltorio de un campo de formulario: etiqueta + campo + texto de ayuda o error. Se usará en el formulario de zonas.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `label` | `string` | Texto de la etiqueta |
+| `htmlFor` | `string` | `id` del campo, para que al pulsar la etiqueta se active el campo |
+| `children` | `ReactNode` | El campo en sí |
+| `hint` | `string` (opcional) | Ayuda bajo el campo |
+| `error` | `string` (opcional) | Error de validación (si hay error, se muestra en lugar de la ayuda) |
+
+También exporta `inputClasses`, las clases comunes para que todos los campos se vean igual (el buscador de la página de inicio ya las usa).
+
+## 5. Componentes de zonas (`spots/`)
+
+### SpotCard
+
+Tarjeta de una zona en la lista: nombre, tipo (Playa, Espigón, Roca) y las notas recortadas a dos líneas (`line-clamp-2`). **Toda la tarjeta** es un enlace al detalle, así es fácil de pulsar en el móvil.
+
+| Prop | Tipo |
+|---|---|
+| `spot` | `Spot` |
+
+### SpotList
+
+Lista de zonas: pinta una `SpotCard` por zona. En el móvil va en una columna y en pantallas medianas en dos (`md:grid-cols-2`). Si la lista está vacía, muestra un mensaje.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `spots` | `Spot[]` | Zonas a mostrar |
+| `emptyMessage` | `string` (opcional) | Mensaje si no hay zonas |
+
+Se usa en la página de inicio con dos mensajes distintos: "Todavía no tienes zonas…" si no hay ninguna, o "Ninguna zona coincide con la búsqueda" si el buscador no encuentra nada.
+
+## 6. Componentes de condiciones (`conditions/`)
+
+### FishingIndexBadge
+
+Etiqueta de color con la valoración: verde (**Buena**), ámbar (**Regular**) o rojo (**Mala**).
+
+| Prop | Tipo |
+|---|---|
+| `level` | `FishingLevel` (`'buena' \| 'regular' \| 'mala'`) |
+
+### FishingIndexCard
+
+El índice de pesca completo:
+1. La valoración (`FishingIndexBadge`).
+2. Los **avisos** destacados en ámbar, como el de las rachas de viento, que explica la diferencia entre el viento de casi todo el rato y las rachas puntuales.
+3. Los **motivos** de la valoración (uno por factor: olas, viento, rachas, presión).
+4. Un aviso de que la valoración es orientativa y no debe ser la única fuente para decidir sobre la seguridad.
+
+| Prop | Tipo |
+|---|---|
+| `index` | `FishingIndex` |
+
+### ConditionsPanel
+
+Cuadrícula con las condiciones actuales: olas (altura, periodo y dirección), temperatura del agua, **viento constante** y **rachas** por separado, presión con su tendencia y temperatura del aire con la lluvia.
+
+| Prop | Tipo |
+|---|---|
+| `conditions` | `CurrentConditions` |
+
+Detalles:
+- Viento constante y rachas van en **dos casillas separadas**, y las rachas llevan el texto "Momentos puntuales". Así el usuario no confunde una cosa con la otra.
+- Los datos de mar (`marine`) solo se muestran si existen. Está preparado para la pesca de interior, donde no habrá olas.
+- Los números se muestran con coma decimal (formato español) y las direcciones en puntos cardinales (N, NE, E…), con las funciones de `src/utils/format.ts`.
+
+### SpotConditionsSection
+
+Es el único componente de esta carpeta que **pide datos a la API**: usa el custom hook `useSpotConditions` y muestra los tres estados de red:
+
+| Estado | Qué se ve |
+|---|---|
+| Cargando | `Loader` "Consultando las condiciones…" |
+| Error | `ErrorMessage` con el botón **Reintentar** |
+| Datos | `FishingIndexCard` + `ConditionsPanel` |
+
+| Prop | Tipo |
+|---|---|
+| `spotId` | `string` |
+
+La página de detalle solo lo pinta cuando la zona ya se ha cargado. Así, si la zona no existe, no se piden sus condiciones.
+
+## 7. Funciones de ayuda (`src/utils/`)
+
+No son componentes, pero los componentes las usan para mostrar los datos:
+
+| Archivo | Qué contiene |
+|---|---|
+| `labels.ts` | Textos para el usuario a partir de los valores de la API (`espigon` → "Espigón", `buena` → "Buena", `baja` → "bajando") |
+| `format.ts` | Números con coma decimal, grados a punto cardinal, velocidad del viento en km/h y hora de un texto ISO |
+| `errors.ts` | Convierte cualquier error en un mensaje para el usuario |
+
+Que los textos estén en un solo sitio facilita cambiarlos, y en el futuro traducir la app o elegir otras unidades (nudos para el viento) desde los Ajustes.
+
+## 8. Dónde se usa cada componente
+
+| Componente | Página de inicio | Detalle de zona | Formulario |
+|---|:---:|:---:|:---:|
+| Button | | ✓ | ✓ |
+| `buttonClasses` (enlaces) | ✓ | ✓ | |
+| Card | | ✓ | ✓ |
+| Loader | ✓ | ✓ | |
+| ErrorMessage | ✓ | ✓ | |
+| Modal | | ✓ | |
+| FormField / `inputClasses` | ✓ | | (próximamente) |
+| SpotList / SpotCard | ✓ | | |
+| SpotConditionsSection y los de condiciones | | ✓ | |
+
+## 9. Pendiente
+
+- **Previsión por horas** y avisos de seguridad en el detalle (tarjeta "Detalle de zona").
+- Usar `FormField` en el formulario completo de zonas (tarjeta "Formulario de zona con ubicación").
+- Unidades elegibles (km/h o nudos) desde los Ajustes con Context (tarjeta "Context de preferencias").

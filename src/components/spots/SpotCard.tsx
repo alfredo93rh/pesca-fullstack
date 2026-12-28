@@ -1,0 +1,25 @@
+import { Link } from 'react-router'
+import type { Spot } from '../../types'
+import { SPOT_TYPE_LABELS } from '../../utils/labels'
+
+interface SpotCardProps {
+  spot: Spot
+}
+
+// Tarjeta de una zona en la lista. Toda la tarjeta enlaza al detalle de la zona.
+export function SpotCard({ spot }: SpotCardProps) {
+  return (
+    <Link
+      to={`/spots/${spot.id}`}
+      className="block rounded-2xl bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.99]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="font-semibold text-slate-800">{spot.name}</h3>
+        <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
+          {SPOT_TYPE_LABELS[spot.type]}
+        </span>
+      </div>
+      {spot.notes && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{spot.notes}</p>}
+    </Link>
+  )
+}

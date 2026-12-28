@@ -1,56 +1,65 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { api, ApiClientError } from '../api/client'
-import type { Spot } from '../types'
+import { buttonClasses } from '../components/ui/buttonStyles'
+import { ErrorMessage } from '../components/ui/ErrorMessage'
+import { inputClasses } from '../components/ui/FormField'
+import { Loader } from '../components/ui/Loader'
+import { SpotList } from '../components/spots/SpotList'
+import { useSpots } from '../hooks/useSpots'
 
-// Página de inicio: lista de mis zonas de pesca.
-// Provisional: la carga de datos pasará al custom hook useSpots() y la lista
-// se hará con los componentes reutilizables (SpotList, SpotCard, Loader, ErrorMessage).
+// Página de inicio: lista de mis zonas de pesca, con buscador
 export function HomePage() {
-  const [spots, setSpots] = useState<Spot[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { spots, loading, error, retry } = useSpots()
+  const [search, setSearch] = useState('')
 
-  useEffect(() => {
-    api
-      .getSpots()
-      .then(setSpots)
-      .catch((err: unknown) => {
-        setError(err instanceof ApiClientError ? err.message : 'Error desconocido')
-      })
-      .finally(() => setLoading(false))
-  }, [])
+  // useMemo: la lista filtrada y ordenada solo se recalcula cuando cambian
+  // las zonas o el texto de búsqueda, no en cada render.
+  const visibleSpots = useMemo(() => {
+    const text = search.trim().toLowerCase()
+    return spots
+      .filter((spot) => spot.name.toLowerCase().includes(text))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  }, [spots, search])
 
   return (
     <section>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-sky-800">Mis zonas</h1>
-        <Link
-          to="/spots/new"
-          className="rounded-xl bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-700"
-        >
+        <Link to="/spots/new" className={buttonClasses('primary')}>
           Nueva zona
         </Link>
       </div>
 
-      {loading && <p className="mt-6 text-slate-500">Cargando zonas…</p>}
-      {error && <p className="mt-6 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+      {loading && <Loader message="Cargando zonas…" />}
+      {error && (
+        <div className="mt-6">
+          <ErrorMessage message={error} onRetry={retry} />
+        </div>
+      )}
 
       {!loading && !error && (
-        <ul className="mt-6 space-y-3">
-          {spots.map((spot) => (
-            <li key={spot.id}>
-              {/* Cada zona enlaza a su página de detalle: /spots/<id> */}
-              <Link
-                to={`/spots/${spot.id}`}
-                className="block rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition"
-              >
-                <p className="font-semibold">{spot.name}</p>
-                <p className="text-sm text-slate-500">{spot.type}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          {spots.length > 0 && (
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar zona…"
+              aria-label="Buscar zona por nombre"
+              className={`${inputClasses} mt-6`}
+            />
+          )}
+          <div className="mt-4">
+            <SpotList
+              spots={visibleSpots}
+              emptyMessage={
+                spots.length === 0
+                  ? 'Todavía no tienes zonas. Pulsa "Nueva zona" para añadir la primera.'
+                  : 'Ninguna zona coincide con la búsqueda.'
+              }
+            />
+          </div>
+        </>
       )}
     </section>
   )
