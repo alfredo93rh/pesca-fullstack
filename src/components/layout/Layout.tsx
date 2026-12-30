@@ -1,5 +1,8 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Suspense } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { usePreferences } from '../../hooks/usePreferences'
+import { Loader } from '../ui/Loader'
+import { PageErrorBoundary } from './PageErrorBoundary'
 
 // Enlaces de navegación principales (se usan en la barra inferior y en la superior)
 const NAV_LINKS = [
@@ -20,6 +23,10 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
 export function Layout() {
   // Botón rápido para cambiar el tema (también se puede cambiar en Ajustes)
   const { theme, setTheme } = usePreferences()
+
+  // La dirección actual: al cambiar de página se "reinicia" la barrera de errores (key),
+  // así un fallo al cargar una página no se queda en pantalla al ir a otra
+  const { pathname } = useLocation()
 
   return (
     <div className="min-h-screen bg-sky-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
@@ -57,7 +64,13 @@ export function Layout() {
 
       {/* Contenido de la página actual. El padding inferior deja hueco a la barra del móvil */}
       <main className="mx-auto max-w-3xl px-4 py-6 pb-24 md:pb-6 lg:max-w-6xl">
-        <Outlet />
+        {/* Suspense: mientras se descarga una página con carga diferida (ver App.tsx),
+            muestra "Cargando página…" en su lugar. La cabecera y la navegación no desaparecen */}
+        <PageErrorBoundary key={pathname}>
+          <Suspense fallback={<Loader message="Cargando página…" />}>
+            <Outlet />
+          </Suspense>
+        </PageErrorBoundary>
       </main>
 
       {/* Navegación inferior: solo en móvil (se oculta a partir de md:) */}

@@ -69,7 +69,7 @@ Todas las rutas están dentro de una ruta "padre" que solo tiene `element={<Layo
 |---|---|---|
 | `<NavLink>` | Barras de navegación | Como `<Link>`, pero sabe si su ruta es la actual (`isActive`) para resaltarla |
 | `<Link>` | En el contenido | Enlaces normales: a una zona, a editarla, a crear una nueva… |
-| `useNavigate()` | En el código | Navegar desde JavaScript, por ejemplo, ir al detalle después de guardar una zona (se usará en el formulario) |
+| `useNavigate()` | En el código | Navegar desde JavaScript, por ejemplo, ir al detalle después de guardar una zona |
 
 **Navegación adaptada al dispositivo** (diseño *mobile-first*):
 
@@ -86,4 +86,66 @@ Hay un segundo caso de "no encontrado": una ruta válida con un `id` que no exis
 
 ## 6. Rutas en producción
 
-En Vercel, si alguien abre directamente una dirección como `/spots/abc123` o recarga la página en ella, el servidor tiene que devolver la aplicación (`index.html`) para que React Router se encargue de la ruta. Esto se configurará en el despliegue (ver `deployment.md`).
+En Vercel, si alguien abre directamente una dirección como `/spots/abc123` o recarga la página en ella, el servidor tiene que devolver la aplicación (`index.html`) para que React Router se encargue de la ruta. Se resuelve con la regla SPA de `vercel.json`, que devuelve `index.html` para cualquier dirección que no sea un archivo ni empiece por `/api` (ver `deployment.md`).
+
+## 7. Carga diferida de las páginas (lazy loading, bonus)
+
+> Mejora añadida después de la entrega (30/12/2026).
+
+### 7.1 Qué es
+
+Al compilar (`npm run build`), Vite junta todo el código del frontend en archivos de JavaScript. Sin carga diferida, **todas las páginas** van en el mismo archivo, y el navegador lo descarga entero al abrir la app aunque el usuario solo mire la lista de zonas.
+
+Con **carga diferida** (*lazy loading*), cada página va en su propio archivo y **se descarga solo la primera vez que se entra en ella**. La primera carga es más ligera, y el resto se pide cuando hace falta.
+
+### 7.2 Cómo se hace
+
+**1. `React.lazy` en `App.tsx`.** En lugar de importar la página normal, se le pasa a `lazy` una función que la importa con `import()`:
+
+```tsx
+const SpotDetailPage = lazy(() =>
+  import('./pages/SpotDetailPage').then((module) => ({ default: module.SpotDetailPage })),
+)
+```
+
+- `import()` con paréntesis es una **importación dinámica**: no se hace al arrancar, sino cuando se llama a la función. Vite lo detecta y crea un archivo aparte para esa página.
+- `lazy` solo llama a esa función la primera vez que React tiene que pintar la página.
+- `React.lazy` necesita que el archivo tenga un `export default`. Mis páginas usan exportaciones con nombre (`export function SpotDetailPage`), así que con `.then()` se convierte la exportación con nombre en la `default`, sin cambiar las páginas.
+
+Se cargan así el detalle, el formulario, los Ajustes y la 404. **Mis zonas se carga normal**, porque es la página de inicio y la que se abre casi siempre: si fuera diferida, al entrar en la app habría que esperar a una segunda descarga.
+
+**2. `Suspense` en el `Layout`.** Mientras se descarga una página, React necesita saber qué mostrar en su lugar. Eso lo decide `<Suspense>`:
+
+```tsx
+<PageErrorBoundary key={pathname}>
+  <Suspense fallback={<Loader message="Cargando página…" />}>
+    <Outlet />
+  </Suspense>
+</PageErrorBoundary>
+```
+
+Está alrededor del `<Outlet />`, así que mientras llega la página solo cambia el contenido: **la cabecera y la barra de navegación no desaparecen**. Con una conexión normal la descarga es casi instantánea y el indicador ni se llega a ver.
+
+**3. `PageErrorBoundary` por si falla la descarga.** Una página diferida se descarga al entrar en ella, y esa descarga puede fallar:
+
+- No hay conexión en ese momento.
+- La app se ha actualizado en Vercel mientras el usuario la tenía abierta: cada versión tiene sus archivos con un nombre distinto (`SpotDetailPage-CXja6ApO.js`), y el de la versión anterior puede que ya no exista.
+
+Sin hacer nada, React lanzaría un error y la pantalla se quedaría **en blanco**. `PageErrorBoundary` es una **barrera de errores** (*error boundary*): recoge el error y muestra "No se ha podido cargar esta página…" con un botón **Reintentar** que recarga la app. Dos detalles:
+
+- Tiene que ser un **componente de clase** (`class … extends Component`): React todavía no permite crear barreras de errores con funciones y hooks.
+- Lleva `key={pathname}`: al cambiar de página, React la crea de nuevo y el error desaparece. Si falla una página, se puede ir a otra sin recargar.
+
+### 7.3 Resultado
+
+| | Antes | Después |
+|---|---|---|
+| JavaScript al abrir la app | 290,9 kB (91,8 kB comprimido) | 269,5 kB (85,8 kB comprimido) |
+| Detalle de zona | Dentro del archivo principal | `SpotDetailPage`, 12,5 kB, al abrir una zona |
+| Formulario | Dentro del archivo principal | `SpotFormPage`, 9,6 kB, al crear o editar |
+| Ajustes y 404 | Dentro del archivo principal | 1,6 kB y 0,7 kB, al entrar en ellas |
+
+La primera carga baja unos **21 kB (un 7 %)**. Es una mejora pequeña, y lo esperado: la app tiene pocas páginas y casi todo el peso es de React y React Router, que hacen falta siempre. La ventaja se notará más a medida que la app crezca (el mapa, el diario de capturas…): cada página nueva no hará más pesada la primera carga.
+
+Las pruebas están en [testing.md](testing.md#8-carga-diferida-de-las-páginas-bonus-30122026).
+

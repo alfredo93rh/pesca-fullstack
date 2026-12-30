@@ -7,7 +7,8 @@ En este documento explico los componentes reutilizables de la aplicación: para 
 ```
 src/components/
 ├── layout/       Estructura común de todas las páginas
-│   └── Layout.tsx
+│   ├── Layout.tsx
+│   └── PageErrorBoundary.tsx
 ├── ui/           Piezas genéricas, no saben nada de pesca (se podrían usar en otra app)
 │   ├── BackLink.tsx
 │   ├── Button.tsx
@@ -29,6 +30,8 @@ src/components/
     ├── SpotConditionsSection.tsx
     └── TideCard.tsx
 ```
+
+`PageErrorBoundary` es una barrera de errores (*error boundary*) alrededor de la página actual: si falla la descarga de una página con carga diferida, muestra un aviso con **Reintentar** en lugar de dejar la pantalla en blanco. Se explica en [routing.md](routing.md#7-carga-diferida-de-las-páginas-lazy-loading-bonus).
 
 He separado los componentes **genéricos** (`ui/`) de los **del dominio** de la app (`spots/` y `conditions/`). Los de `ui/` reciben todo por props y no llaman a la API, así que se pueden reutilizar en cualquier parte. Los del dominio saben qué es una zona o un índice de pesca.
 

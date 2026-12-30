@@ -146,3 +146,26 @@ Para comprobar la app después de un cambio:
 3. F12 → **Consola**: sin errores en rojo.
 4. F12 → modo dispositivo (`Ctrl + Shift + M`): revisar las páginas a 360 px, 768 px, 1024 px, 1280 px y 1920 px, en tema claro y oscuro.
 5. Tras el `git push`, abrir https://pesca-fullstack.vercel.app en el móvil.
+
+## 8. Carga diferida de las páginas (bonus, 30/12/2026)
+
+Después de añadir la carga diferida ([routing.md](routing.md#7-carga-diferida-de-las-páginas-lazy-loading-bonus)), la probé con la versión de producción (`npm run build` y `npm run preview`), que es donde las páginas van en archivos separados:
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Abrir Mis zonas: no se descarga ninguna otra página | Correcto (pestaña Red: solo el archivo principal) |
+| 2 | Abrir una zona: se descarga `SpotDetailPage` en ese momento | Correcto |
+| 3 | Ir a Ajustes y volver con el botón Atrás del navegador | Correcto |
+| 4 | Recargar en `/spots/:id` | Correcto |
+| 5 | Abrir directamente `/spots/:id/edit` | Correcto |
+| 6 | Abrir `/pescados` | Página 404 |
+| 7 | Crear, editar y borrar una zona | Correcto |
+| 8 | Con la red lenta (2,5 s de retraso), ir a Ajustes | Sale "Cargando página…" con la cabecera y la barra de navegación visibles, y después la página |
+| 9 | Bloquear la descarga de `SpotDetailPage` y abrir una zona | Sale "No se ha podido cargar esta página…" con Reintentar, no una pantalla en blanco |
+| 10 | Tras ese fallo, ir a Ajustes | Se ven los Ajustes: el aviso no se queda en las demás páginas |
+| 11 | Desbloquear, volver y pulsar Reintentar | Se recarga y se ve la zona |
+| 12 | Errores de JavaScript durante las pruebas 1 a 7 | Ninguno |
+| 13 | `npm run build` y `npm run lint` | Sin errores |
+
+Para repetir la prueba 8 a mano: F12 → pestaña **Red** → en el desplegable de limitación de red, elegir una conexión lenta (por ejemplo, 3G) y pulsar en Ajustes. Para la 9: en la pestaña Red, clic derecho sobre el archivo `SpotDetailPage-….js` → bloquear la URL de esa solicitud, y abrir una zona. Hay que hacerlo con `npm run build` y `npm run preview`: con `npm run dev` las páginas no van en archivos separados con ese nombre.
+
