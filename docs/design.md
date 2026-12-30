@@ -401,7 +401,6 @@ La aplicación queda preparada para las mejoras futuras descritas en [idea.md](i
 | **Parte `marine` opcional en `ConditionsSnapshot`** | Las zonas de interior tendrán datos meteorológicos pero no marinos, sin cambiar el tipo |
 | **Campos opcionales `userId` e `isPublic`** | Añadir usuarios y zonas compartidas |
 | **Versión en la URL (`/api/v1`)** | Crear una `v2` de la API sin romper la actual |
-| **Feature flags (`src/config/features.ts`)** | Activar funcionalidades como el mapa o el diario cuando estén hechas |
 | **`.env.example` con `DATABASE_URL`** | La configuración de la base de datos ya está prevista |
 | **Formulario de zona con la ubicación en un campo de texto y validación en `utils/location.ts`** | Añadir la búsqueda de la zona por su nombre con autocompletado: el resultado elegido solo tiene que rellenar la ubicación, y el resto del formulario y la API no cambian |
 | **Servicio del tiempo con consulta por fecha y hora** | Base para el diario de capturas: guardar las condiciones del momento exacto de cada captura, aunque se apunte días después, usando los datos históricos de Open-Meteo |

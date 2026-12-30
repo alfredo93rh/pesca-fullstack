@@ -59,6 +59,7 @@ Recorrido completo por la app, en este orden (30/12/2026):
 | 8 | **Editar** la zona | El formulario trae los datos actuales | Correcto |
 | 9 | Cambiar el nombre y vaciar las notas | "Cambios guardados.", nombre nuevo y sin notas | Correcto |
 | 10 | Recargar la página en `/spots/:id` | Se vuelve a ver la zona (no da 404) | Correcto |
+| 11 | "Actualizado a las…" salía en la hora del navegador, mientras que la previsión y la marea van en la hora de la zona de pesca. En un navegador con otra zona horaria no coincidían (por ejemplo, 19:58 con la previsión empezando a las 21:00) | Al preparar la memoria, con un navegador en hora UTC | La hora se muestra en la zona horaria de la zona (`timezone` de la respuesta de la API). Comprobado con el navegador en UTC, Madrid y Nueva York: siempre la hora de la zona |
 | 11 | **Borrar zona** y pulsar Escape | El modal se cierra sin borrar | Correcto |
 | 12 | Borrar zona y confirmar | Vuelve a Mis zonas y la zona ya no está | Correcto |
 | 13 | Abrir la dirección de la zona borrada | "No existe ninguna zona con id…" y botón para volver | Correcto |

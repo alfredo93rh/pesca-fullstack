@@ -283,7 +283,7 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 |---|---|
 | `spotId` | `string` |
 
-Debajo de los datos muestra la **hora de la consulta** ("Actualizado a las 13:15"), un botón **Actualizar** que vuelve a pedirlos y la fuente, **Open-Meteo**, con enlace a su web: sus condiciones de uso (licencia CC BY 4.0) piden citarla.
+Debajo de los datos muestra la **hora de la consulta** ("Actualizado a las 13:15"), en la zona horaria de la zona de pesca, igual que la previsión y la marea, un botón **Actualizar** que vuelve a pedirlos y la fuente, **Open-Meteo**, con enlace a su web: sus condiciones de uso (licencia CC BY 4.0) piden citarla.
 
 **Colocación en el ordenador:** reparte las tarjetas en una cuadrícula de 5 columnas (`lg:grid-cols-5`): el índice ocupa 2 y las condiciones 3 en la misma fila; la marea y la previsión, las 5. Para eso `FishingIndexCard`, `ConditionsPanel`, `TideCard` y `HourlyForecast` aceptan una prop opcional `className` que se pasa a su `Card` (por ejemplo `lg:col-span-2`). En el móvil y la tablet van una debajo de otra, en el mismo orden.
 

@@ -12,9 +12,16 @@ interface SpotConditionsSectionProps {
   spotId: string
 }
 
-// Hora local del dispositivo a partir de una fecha ISO: "2026-12-30T12:05:00Z" → "13:05"
-function formatUpdatedAt(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+// Hora de la consulta en la zona horaria de la zona de pesca, la misma que usan la previsión
+// y la marea: "2026-12-30T12:05:00Z" con "Europe/Madrid" → "13:05".
+// Si la zona horaria no fuera válida, se usa la del dispositivo.
+function formatUpdatedAt(iso: string, timeZone: string): string {
+  const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
+  try {
+    return new Date(iso).toLocaleTimeString('es-ES', { ...options, timeZone })
+  } catch {
+    return new Date(iso).toLocaleTimeString('es-ES', options)
+  }
 }
 
 // Bloque de condiciones de una zona. Pide los datos a la API y muestra
@@ -60,7 +67,7 @@ export function SpotConditionsSection({ spotId }: SpotConditionsSectionProps) {
       {/* Cuándo se consultaron los datos, botón para actualizar y fuente (Open-Meteo pide citarla) */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <p>
-          Actualizado a las {formatUpdatedAt(conditions.generatedAt)} · Datos de{' '}
+          Actualizado a las {formatUpdatedAt(conditions.generatedAt, conditions.timezone)} · Datos de{' '}
           <a
             href="https://open-meteo.com/"
             target="_blank"
