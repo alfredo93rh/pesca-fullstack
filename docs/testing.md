@@ -1,6 +1,11 @@
 # Pruebas
 
-En este documento recojo las pruebas que hago a la aplicación y los fallos o mejoras que salen de ellas. Lo voy completando a medida que avanza el proyecto.
+En este documento recojo las pruebas que he hecho a la aplicación y los fallos que salieron de ellas, con cómo los corregí.
+
+**Cómo probé:**
+- **A mano**, en el navegador del ordenador (`npm run dev`) y en el móvil con la versión desplegada en Vercel.
+- **Con pruebas automáticas en el navegador**, preparadas con ayuda de la IA con Playwright (una herramienta que abre Chrome y hace clic, escribe y comprueba resultados como lo haría una persona). Sirvieron para repasar todas las páginas en varios tamaños de pantalla y simular fallos difíciles de provocar a mano, como que Open-Meteo no responda. Esos scripts no forman parte del proyecto.
+- **Comprobaciones automáticas** antes de cada subida: `npm run build` (comprueba los tipos de TypeScript y compila) y `npm run lint` (ESLint).
 
 ## 1. Pruebas con datos reales
 
@@ -38,3 +43,82 @@ En este documento recojo las pruebas que hago a la aplicación y los fallos o me
 
 **Resultado:** todo funciona en el móvil. La prueba de interior confirma que el error `NO_MARINE_DATA` del backend llega hasta la interfaz y se muestra con un mensaje claro y una acción útil (corregir la ubicación) en lugar de un error genérico.
 
+## 2. Pruebas funcionales
+
+Recorrido completo por la app, en este orden (30/12/2026):
+
+| # | Prueba | Resultado esperado | Resultado |
+|---|---|---|---|
+| 1 | Abrir **Mis zonas** | Las 3 zonas de ejemplo, ordenadas por nombre | Correcto |
+| 2 | Buscar "cabo" | Solo "Rocas de Cabo de Gata" | Correcto |
+| 3 | Buscar algo que no existe | "Ninguna zona coincide con la búsqueda." | Correcto |
+| 4 | **Nueva zona** y pulsar Crear sin rellenar nada | Aviso general y error en nombre, tipo y ubicación | Correcto |
+| 5 | Ubicación `95, 3` | "La latitud (primer número) debe estar entre -90 y 90." | Correcto |
+| 6 | "Usar mi ubicación actual" | Rellena el campo con las coordenadas | Correcto |
+| 7 | Crear la zona con datos válidos | Va al detalle con "Zona creada correctamente." y carga las condiciones | Correcto |
+| 8 | **Editar** la zona | El formulario trae los datos actuales | Correcto |
+| 9 | Cambiar el nombre y vaciar las notas | "Cambios guardados.", nombre nuevo y sin notas | Correcto |
+| 10 | Recargar la página en `/spots/:id` | Se vuelve a ver la zona (no da 404) | Correcto |
+| 11 | **Borrar zona** y pulsar Escape | El modal se cierra sin borrar | Correcto |
+| 12 | Borrar zona y confirmar | Vuelve a Mis zonas y la zona ya no está | Correcto |
+| 13 | Abrir la dirección de la zona borrada | "No existe ninguna zona con id…" y botón para volver | Correcto |
+| 14 | Abrir `/pescados` | Página 404 con la dirección que no existe | Correcto |
+| 15 | **Ajustes:** nudos y tema oscuro | El viento sale en nudos y la app en oscuro | Correcto |
+| 16 | Cerrar y volver a abrir | Se mantienen nudos y tema oscuro | Correcto |
+| 17 | **Open-Meteo no responde** | Mensaje "No se ha podido conectar con el servicio meteorológico" y botón Reintentar; el resto de la página sigue funcionando | Correcto |
+| 18 | Pulsar Reintentar cuando Open-Meteo vuelve | Se cargan las condiciones | Correcto |
+| 19 | **El servidor (API) está apagado** | "El servidor no está disponible en este momento…" y Reintentar | Correcto |
+| 20 | Pulsar Reintentar cuando el servidor vuelve | Se cargan las zonas | Correcto |
+| 21 | Zona con coordenadas de interior | Aviso de que no hay datos del mar y botón Corregir la ubicación | Correcto (ver 1.2) |
+| 22 | Errores de JavaScript durante todo el recorrido | Ninguno | Correcto |
+
+Las pruebas 17 a 20 comprueban los **tres estados de red** (cargando, datos y error con reintentar) en los dos puntos que pueden fallar: el servidor propio y el servicio externo.
+
+## 3. Diseño responsive
+
+Revisé todas las páginas (Mis zonas, detalle, nueva zona, editar, ajustes y 404) en tres tamaños y con los dos temas:
+
+| Tamaño | Ancho | Representa |
+|---|---|---|
+| Móvil | 360 px | Un móvil Android pequeño |
+| Tablet | 768 px | Una tablet en vertical |
+| Ordenador | 1280 px | Un portátil |
+
+En cada página comprobé:
+- **Que no hay desplazamiento horizontal** (que nada se salga por los lados). Resultado: ninguna página se sale en ningún tamaño.
+- **El tamaño de todo lo que se pulsa** (botones, enlaces, campos), midiendo su altura. Resultado: había varios elementos demasiado pequeños para el dedo (ver bugs 1 y 2).
+- **Que se ve bien en tema claro y oscuro.**
+
+Además lo probé en un móvil Android real (apartado 1.2).
+
+## 4. Consola del navegador
+
+Con las herramientas de desarrollo (F12 → Consola) abiertas durante el recorrido:
+
+- **Ningún error de JavaScript** ni aviso de React en ninguna página, en ningún tamaño ni tema.
+- Los únicos mensajes en rojo son los `404` y `400` de la pestaña Red cuando se prueba a propósito una zona que no existe o una ubicación de interior. Son las respuestas de error de la API, que la app recoge y muestra al usuario; no son fallos.
+- En desarrollo cada petición sale dos veces: es el modo `StrictMode` de React, que repite los efectos a propósito para detectar errores (explicado en [hooks.md](hooks.md)). En producción sale una sola vez.
+
+## 5. Bugs encontrados y corregidos
+
+| # | Bug | Dónde se vio | Corrección |
+|---|---|---|---|
+| 1 | Los enlaces de volver ("← Mis zonas") medían 17 px de alto: costaba acertar con el dedo | Revisión responsive | Nuevo componente `BackLink` de 44 px de alto |
+| 2 | Otros elementos pequeños para el dedo: el nombre de la app (28 px), el botón de tema (30 px), los enlaces de la cabecera en tablet (24 px), "Actualizar" (32 px), la ayuda desplegable del formulario (20 px) y "Comprobar en el mapa" (17 px) | Revisión responsive | Todos con `min-h-11` (44 px) |
+| 3 | En la lista de zonas en 2 columnas, las tarjetas sin notas eran más bajas que su pareja y la fila quedaba desigualada | Revisión responsive (tablet y ordenador) | `h-full` en `SpotCard`: todas las tarjetas de una fila miden lo mismo |
+| 4 | Los textos del índice de pesca usaban punto decimal ("12.4 km/h") y el resto de la app coma ("12,4") | Revisión del detalle | El backend escribe los números de esos textos con formato español (`toLocaleString('es-ES')`) |
+| 5 | Con solo el frontend arrancado salía "Error inesperado (500)" | Desarrollo | Mensaje claro "El servidor no está disponible…" (`SERVER_UNAVAILABLE` en el cliente de la API) |
+| 6 | En tema oscuro, los campos del formulario tenían el texto del mismo color que el fondo | Revisión del tema oscuro | Faltaba un espacio entre dos clases de Tailwind al unir dos textos; corregido |
+| 7 | Las alturas de la marea no coincidían con las tablas oficiales | Prueba con datos reales (1.1) | Se muestra cuánto sube o baja el agua en lugar de la altura |
+| 8 | El mensaje de ruta no encontrada (404) incluía los parámetros de la dirección | Comprobaciones en producción | Solo se muestra la ruta ([deployment.md](deployment.md)) |
+| 9 | La API habría fallado en Vercel (`ERR_MODULE_NOT_FOUND`) por las importaciones sin `.js` | Antes de desplegar | Importaciones con `.js` en el backend ([deployment.md](deployment.md)) |
+
+## 6. Cómo repetir las pruebas
+
+Para comprobar la app después de un cambio:
+
+1. `npm run build` y `npm run lint` sin errores.
+2. `npm run dev` y repetir la tabla del apartado 2 en el navegador.
+3. F12 → **Consola**: sin errores en rojo.
+4. F12 → modo dispositivo (`Ctrl + Shift + M`): revisar las páginas a 360 px, 768 px y 1280 px, en tema claro y oscuro.
+5. Tras el `git push`, abrir https://pesca-fullstack.vercel.app en el móvil.

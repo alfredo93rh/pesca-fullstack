@@ -11,7 +11,7 @@ export function SpotCard({ spot }: SpotCardProps) {
   return (
     <Link
       to={`/spots/${spot.id}`}
-      className="block rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm transition hover:shadow-md active:scale-[0.99]"
+      className="block h-full rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm transition hover:shadow-md active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-semibold text-slate-800 dark:text-slate-100">{spot.name}</h3>

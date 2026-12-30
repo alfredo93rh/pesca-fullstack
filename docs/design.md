@@ -68,10 +68,34 @@ Son componentes genéricos que no saben nada de la pesca y se usan en varias par
 | `Loader` | Indicador de carga |
 | `ErrorMessage` | Mensaje de error con botón de reintentar |
 | `Modal` | Ventana de confirmación (por ejemplo, al borrar una zona) |
+| `BackLink` | Enlace para volver ("← Mis zonas") con tamaño cómodo para el dedo |
 
-Y componentes propios de la app, que se apoyan en los anteriores: `SpotCard`, `SpotList`, `ConditionsPanel`, `HourlyForecast`, `FishingIndexBadge`, `SpotForm` y `LocationField`.
+Y componentes propios de la app, que se apoyan en los anteriores: `SpotCard`, `SpotList`, `SpotForm`, `ConditionsPanel`, `FishingIndexCard`, `FishingIndexBadge`, `TideCard`, `HourlyForecast` y `SpotConditionsSection`.
 
-Todos tienen sus props tipadas con TypeScript. El detalle irá en `components.md`.
+Todos tienen sus props tipadas con TypeScript. El detalle está en [components.md](components.md).
+
+### 2.4 Diseño mobile-first y responsive
+
+La app se usará sobre todo desde el móvil, en la playa o justo antes de salir a pescar, así que se diseña **primero para móvil** y después se adapta a pantallas más grandes.
+
+**Cómo se hace con Tailwind:** las clases sin prefijo se aplican siempre (son las del móvil) y las que llevan prefijo solo a partir de cierto ancho. Por ejemplo, `grid-cols-2 sm:grid-cols-3` son 2 columnas en el móvil y 3 a partir de 640 px. Se escribe primero lo del móvil y luego se añade lo de pantallas grandes, nunca al revés.
+
+| Ancho | Prefijo | Qué cambia |
+|---|---|---|
+| Móvil (menos de 640 px) | (ninguno) | Navegación en una **barra fija abajo**, al alcance del pulgar. Todo en una columna. El modal de borrar sale **pegado abajo**. Botones del formulario a todo el ancho |
+| A partir de 640 px | `sm:` | El panel de condiciones pasa de 2 a 3 columnas. Los botones del modal y del formulario se ponen en fila. El modal sale centrado |
+| A partir de 768 px (tablet y ordenador) | `md:` | La barra de abajo desaparece y los enlaces pasan a la **cabecera**. La lista de zonas pasa a 2 columnas |
+
+**Ancho máximo:** en pantallas grandes el contenido no ocupa todo el ancho, sino una columna centrada de 768 px como máximo (`max-w-3xl`). Las líneas de texto demasiado largas cuestan de leer y las tarjetas estiradas se ven vacías. Por eso no hacen falta cambios para `lg:` (1024 px): a partir de ahí la app se ve igual, centrada.
+
+**Pensado para el dedo:**
+- Los botones, enlaces y campos miden al menos **44 px de alto** (`min-h-11` o `py-3`), el tamaño que recomiendan las guías de Apple y de accesibilidad para pulsar con el dedo sin equivocarse. La única excepción es el enlace a Open-Meteo, que va dentro de una frase de texto pequeño (los enlaces dentro de un texto son una excepción aceptada en las pautas de accesibilidad). Lo comprobé midiendo todos los elementos pulsables de cada página (ver [testing.md](testing.md)).
+- Los campos de texto usan letra de 16 px (`text-base`). Con menos, el iPhone hace zoom automáticamente al tocar el campo.
+- Toda la tarjeta de una zona es pulsable, no solo el nombre.
+- La previsión por horas se **desliza en horizontal** con el dedo en lugar de ocupar 24 filas.
+- El contenido deja un hueco abajo (`pb-24`) para que la barra fija no tape lo último de la página.
+
+**Tema claro y oscuro:** se elige en Ajustes o con el botón de la cabecera, y se guarda en el navegador. Todos los componentes tienen sus colores para los dos temas (clases `dark:`). Ver [context.md](context.md).
 
 ## 3. Gestión del estado
 
@@ -85,10 +109,10 @@ Cada tipo de dato se guarda donde tiene sentido:
 | **Estado en la URL** | Parámetros de React Router | El `id` de la zona que se está viendo (`/spots/:id`) |
 
 - **La API es la única fuente de verdad para las zonas.** El frontend no guarda copias de las zonas en `localStorage`: siempre las pide al servidor. Así no puede haber dos versiones distintas de los mismos datos.
-- **Custom hooks para los datos del servidor:** `useSpots()` y `useSpotConditions(id)` encapsulan la llamada a la API y los tres estados de red: **cargando**, **datos** y **error**. Los componentes solo usan el resultado.
+- **Custom hooks para los datos del servidor:** `useSpots()`, `useSpot(id)` y `useSpotConditions(id)`, construidos sobre el hook genérico `useApi`, encapsulan la llamada a la API y los tres estados de red: **cargando**, **datos** y **error**. Los componentes solo usan el resultado.
 - **Context solo para lo que de verdad es global:** las preferencias se usan en muchas partes de la app (cabecera, paneles de condiciones, ajustes), así que pasarlas por props de componente en componente sería incómodo. El resto del estado no va en Context.
 
-Los detalles irán en `hooks.md` y `context.md`.
+Los detalles están en [hooks.md](hooks.md) y [context.md](context.md).
 
 ## 4. Backend: arquitectura por capas
 

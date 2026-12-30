@@ -11,6 +11,7 @@ import type { CreateSpotInput, Spot } from '../types'
 import { getErrorMessage } from '../utils/errors'
 import { formatLocation } from '../utils/location'
 import type { SpotFormValues } from '../utils/spotValidation'
+import { BackLink } from '../components/ui/BackLink'
 
 // Formulario de zona. La misma página sirve para dos rutas:
 // - /spots/new       → crear una zona (no hay :id en la URL)
@@ -51,9 +52,7 @@ function CreateSpot() {
   return (
     <section className="space-y-4">
       <div>
-        <Link to="/" className="text-sm text-sky-700 dark:text-sky-300">
-          ← Mis zonas
-        </Link>
+        <BackLink to="/" label="Mis zonas" />
         <h1 className="mt-2 text-2xl font-bold text-sky-800 dark:text-sky-300">Nueva zona</h1>
       </div>
       <Card>
@@ -101,9 +100,7 @@ function EditSpot({ id }: { id: string }) {
   return (
     <section className="space-y-4">
       <div>
-        <Link to={`/spots/${id}`} className="text-sm text-sky-700 dark:text-sky-300">
-          ← {spot.name}
-        </Link>
+        <BackLink to={`/spots/${id}`} label={spot.name} />
         <h1 className="mt-2 text-2xl font-bold text-sky-800 dark:text-sky-300">Editar zona</h1>
       </div>
       <Card>

@@ -9,6 +9,7 @@ src/components/
 ├── layout/       Estructura común de todas las páginas
 │   └── Layout.tsx
 ├── ui/           Piezas genéricas, no saben nada de pesca (se podrían usar en otra app)
+│   ├── BackLink.tsx
 │   ├── Button.tsx
 │   ├── buttonStyles.ts
 │   ├── Card.tsx
@@ -74,6 +75,17 @@ SpotConditionsSection ──┬──> Loader          (cargando)
 `FormField` y `Modal` funcionan igual: `FormField` pone la etiqueta y el mensaje de error alrededor de cualquier campo (`<input>`, `<select>`…), y `Modal` muestra cualquier contenido en una ventana de confirmación.
 
 ## 4. Componentes genéricos (`ui/`)
+
+### BackLink
+
+Enlace para volver a la página anterior: "← Mis zonas" o "← nombre de la zona". Tiene 44 px de alto (`min-h-11`) aunque el texto sea pequeño, para que sea fácil de pulsar con el dedo. La flecha lleva `aria-hidden` para que los lectores de pantalla lean solo el texto.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `to` | `string` | Dirección a la que vuelve |
+| `label` | `string` | Texto del enlace |
+
+Se creó al revisar el diseño en el móvil: los enlaces de volver medían solo 17 px de alto y costaba acertar con el dedo.
 
 ### Button
 

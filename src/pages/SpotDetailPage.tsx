@@ -11,6 +11,7 @@ import { useSpot } from '../hooks/useSpots'
 import { getErrorMessage } from '../utils/errors'
 import { formatNumber } from '../utils/format'
 import { SPOT_TYPE_LABELS } from '../utils/labels'
+import { BackLink } from '../components/ui/BackLink'
 
 // Página de detalle de una zona: /spots/:id
 // useParams() lee el ":id" de la URL. Por ejemplo, en /spots/abc123 devuelve { id: 'abc123' }.
@@ -62,9 +63,7 @@ export function SpotDetailPage() {
   return (
     <section className="space-y-4">
       <div>
-        <Link to="/" className="text-sm text-sky-700 dark:text-sky-300">
-          ← Mis zonas
-        </Link>
+        <BackLink to="/" label="Mis zonas" />
         <h1 className="mt-2 text-2xl font-bold text-sky-800 dark:text-sky-300">{spot.name}</h1>
         <p className="text-slate-500 dark:text-slate-400">
           {SPOT_TYPE_LABELS[spot.type]} · {formatNumber(spot.latitude, 5)}, {formatNumber(spot.longitude, 5)}

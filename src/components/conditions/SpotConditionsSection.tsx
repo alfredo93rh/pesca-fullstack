@@ -64,7 +64,7 @@ export function SpotConditionsSection({ spotId }: SpotConditionsSectionProps) {
         <button
           type="button"
           onClick={retry}
-          className="rounded-lg px-3 py-2 font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-slate-700"
+          className="min-h-11 rounded-lg px-3 font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-slate-700"
         >
           Actualizar
         </button>

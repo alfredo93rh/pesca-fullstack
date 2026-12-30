@@ -313,13 +313,13 @@ El backend consulta a la vez la API meteorológica y la API marina de Open-Meteo
   "fishingIndex": {
     "level": "regular",
     "reasons": [
-      "Viento constante de 21.7 km/h, moderado (regular)",
-      "Olas de 0.94 m (buena)",
-      "Rachas puntuales de hasta 38.2 km/h (regular)",
-      "Presión estable (0.3 hPa en 3 h)"
+      "Viento constante de 21,7 km/h, moderado (regular)",
+      "Olas de 0,94 m (buena)",
+      "Rachas puntuales de hasta 38,2 km/h (regular)",
+      "Presión estable (0,3 hPa en 3 h)"
     ],
     "warnings": [
-      "El viento es moderado la mayor parte del tiempo (21.7 km/h), pero puede haber rachas puntuales de hasta 38.2 km/h que dificulten el lance o muevan el sedal en algunos momentos."
+      "El viento es moderado la mayor parte del tiempo (21,7 km/h), pero puede haber rachas puntuales de hasta 38,2 km/h que dificulten el lance o muevan el sedal en algunos momentos."
     ]
   },
   "tide": {

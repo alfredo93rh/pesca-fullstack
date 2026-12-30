@@ -147,7 +147,7 @@ export function SpotForm({
 
         {/* Ayuda desplegable: <details> se abre y se cierra sin JavaScript */}
         <details className="rounded-xl bg-sky-50 p-3 text-sm text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-          <summary className="cursor-pointer font-medium text-sky-700 dark:text-sky-300">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-sky-700 dark:text-sky-300">
             ¿Cómo copio la ubicación de Google Maps?
           </summary>
           <div className="mt-2 space-y-2">
@@ -176,7 +176,7 @@ export function SpotForm({
               href={googleMapsUrl(parsedLocation.location)}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-sky-700 underline dark:text-sky-300"
+              className="inline-flex min-h-11 items-center font-medium text-sky-700 underline dark:text-sky-300"
             >
               Comprobar en el mapa
             </a>

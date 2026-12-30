@@ -25,8 +25,8 @@ export function Layout() {
     <div className="min-h-screen bg-sky-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
       {/* Cabecera */}
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-700 dark:bg-slate-800/90">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link to="/" className="text-lg font-bold text-sky-800 dark:text-sky-300">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-1">
+          <Link to="/" className="inline-flex min-h-11 items-center text-lg font-bold text-sky-800 dark:text-sky-300">
             pesca-fullstack
           </Link>
 
@@ -34,7 +34,12 @@ export function Layout() {
             {/* Navegación superior: solo en pantallas medianas o grandes (md:) */}
             <nav className="hidden gap-6 md:flex" aria-label="Navegación principal">
               {NAV_LINKS.map((link) => (
-                <NavLink key={link.to} to={link.to} end={link.end} className={navLinkClass}>
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.end}
+                  className={({ isActive }) => `inline-flex min-h-11 items-center ${navLinkClass({ isActive })}`}
+                >
                   {link.label}
                 </NavLink>
               ))}
@@ -42,7 +47,7 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               {theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
             </button>
