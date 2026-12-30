@@ -26,34 +26,37 @@ Que el frontend pase siempre por mi backend tiene varias ventajas: el frontend r
 
 | Ruta | Página | Qué muestra |
 |---|---|---|
-| `/` | `HomePage` | Lista de mis zonas con un resumen de las condiciones actuales |
+| `/` | `HomePage` | Lista de mis zonas, con buscador |
 | `/spots/new` | `SpotFormPage` | Formulario para crear una zona |
-| `/spots/:id` | `SpotDetailPage` | Condiciones actuales, previsión por horas e índice de pesca de una zona |
+| `/spots/:id` | `SpotDetailPage` | Índice de pesca, condiciones actuales, marea y previsión por horas de una zona |
 | `/spots/:id/edit` | `SpotFormPage` | El mismo formulario, para editar una zona existente |
 | `/settings` | `SettingsPage` | Preferencias: unidades y tema |
 | `*` | `NotFoundPage` | Página 404 para cualquier ruta que no exista |
 
-El detalle de las rutas irá en `routing.md`.
+El detalle de las rutas está en [routing.md](routing.md).
 
 ### 2.2 Estructura de componentes
 
 ```mermaid
 flowchart TD
-    App --> Layout
-    Layout --> Header
-    Layout --> BottomNav["BottomNav<br/>(navegación inferior en móvil)"]
+    App --> Layout["Layout<br/>(cabecera, navegación y Outlet)"]
     Layout --> Pages["Página actual"]
     Pages --> HomePage
     Pages --> SpotDetailPage
     Pages --> SpotFormPage
+    Pages --> SettingsPage
+    Pages --> NotFoundPage
     HomePage --> SpotList --> SpotCard
-    SpotDetailPage --> ConditionsPanel
-    SpotDetailPage --> HourlyForecast
-    SpotDetailPage --> FishingIndexBadge
-    SpotFormPage --> SpotForm --> LocationField
+    SpotDetailPage --> SpotConditionsSection
+    SpotDetailPage --> Modal["Modal<br/>(confirmar borrado)"]
+    SpotConditionsSection --> FishingIndexCard --> FishingIndexBadge
+    SpotConditionsSection --> ConditionsPanel
+    SpotConditionsSection --> TideCard
+    SpotConditionsSection --> HourlyForecast
+    SpotFormPage --> SpotForm --> FormField
 ```
 
-- **`Layout`:** estructura común de todas las páginas (cabecera, contenido y navegación). Usa composición: recibe la página actual como hija.
+- **`Layout`:** estructura común de todas las páginas: cabecera, navegación (abajo en el móvil, en la cabecera a partir de la tablet) y el hueco `<Outlet />`, donde React Router pinta la página actual.
 - **Componentes de página:** combinan componentes más pequeños y obtienen los datos con los custom hooks.
 
 ### 2.3 Componentes reutilizables
@@ -201,7 +204,7 @@ Significado de los códigos:
 - `500` error interno del servidor.
 - `502` Open-Meteo no ha respondido o ha respondido con error.
 
-Los ejemplos completos de petición y respuesta irán en `api.md`.
+Los ejemplos completos de petición y respuesta están en [api.md](api.md).
 
 ### 5.2 Contratos de datos
 

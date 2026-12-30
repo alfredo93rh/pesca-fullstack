@@ -6,14 +6,15 @@ En este documento explico cómo se comunica el frontend (React) con el backend (
 
 ```mermaid
 flowchart LR
-    C["Componentes y páginas"] --> H["Custom hooks<br/>(useSpots, useSpotConditions)"]
+    C["Componentes y páginas"] -- "leer datos" --> H["Custom hooks<br/>(useSpots, useSpot, useSpotConditions)"]
+    C -- "crear, editar, borrar" --> A
     H --> A["src/api/client.ts"]
     A -- "fetch /api/v1/..." --> B["Backend Express"]
     T["Tipos compartidos<br/>server/src/types"] -. "importados por" .-> A
     T -. "importados por" .-> B
 ```
 
-- Los **componentes nunca usan `fetch` directamente**. Piden los datos a los custom hooks, y los hooks al cliente de API.
+- Los **componentes nunca usan `fetch` directamente**. Para **leer** datos usan los custom hooks, que piden al cliente de API y gestionan los tres estados de red. Para **crear, editar o borrar** (cuando el usuario pulsa un botón), las páginas llaman directamente al cliente: `api.createSpot`, `api.updateSpot` y `api.deleteSpot`.
 - **`src/api/client.ts` es el único sitio del frontend que hace peticiones HTTP.** Si cambia algo de la API (la URL base, una cabecera, el formato de los errores…), solo se toca este archivo.
 - **Frontend y backend usan los mismos tipos**, así que los datos que viajan entre los dos siempre tienen la forma esperada.
 
@@ -129,11 +130,17 @@ Cada vez que la interfaz pide datos a la API, la pantalla puede estar en uno de 
 | **Éxito** (`data`) | Los datos |
 | **Error** (`error`) | El mensaje de error y un botón para **reintentar** |
 
-La pantalla de prueba actual (`src/App.tsx`) ya muestra los tres estados con la lista de zonas. En la versión final, esta lógica estará dentro de los custom hooks (`useSpots`, `useSpotConditions`), para no repetirla en cada página. Se documentarán en `hooks.md`.
+Esta lógica está en el custom hook genérico `useApi`, sobre el que funcionan `useSpots`, `useSpot` y `useSpotConditions`. Así no se repite en cada página (explicado en [hooks.md](hooks.md)). Se ve en:
+
+- **Mis zonas:** "Cargando zonas…", la lista, o el error con Reintentar.
+- **Detalle de una zona:** la zona y, por separado, sus condiciones. Si Open-Meteo falla, la zona se sigue viendo y solo el bloque de condiciones muestra el error con Reintentar.
+- Un caso especial: si la ubicación no tiene datos del mar (`NO_MARINE_DATA`), no se ofrece Reintentar, porque daría el mismo resultado, sino **Corregir la ubicación**. Para distinguirlo, `useApi` devuelve también el código del error (`errorCode`).
+
+Las pruebas de estos estados (incluido simular que la API o Open-Meteo no responden) están en [testing.md](testing.md).
 
 ## 5. La API como única fuente de verdad
 
-- Las **zonas de pesca** viven en el backend. El frontend **no las guarda en `localStorage`**: siempre las pide a la API y, después de crear, editar o borrar una, vuelve a pedir la lista actualizada.
+- Las **zonas de pesca** viven en el backend. El frontend **no las guarda en `localStorage`**: siempre las pide a la API. Después de crear, editar o borrar una zona, la app cambia de página y la nueva página vuelve a pedir los datos actualizados.
 - Solo se guardan en el navegador las **preferencias** del usuario (unidades y tema), que no se envían al servidor.
 
 Así no puede haber dos versiones distintas de los mismos datos, una en el navegador y otra en el servidor.

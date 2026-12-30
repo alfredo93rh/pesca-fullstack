@@ -166,7 +166,7 @@ const { position, loading, error, requestPosition } = useGeolocation()
 Decisiones:
 - **No se pide al abrir la página**, solo al pulsar el botón. El navegador muestra un aviso de permiso y es mejor que salga cuando el usuario lo ha pedido.
 - `enableHighAccuracy: true` para usar el GPS en el móvil; `timeout: 10000` para no esperar más de 10 segundos; `maximumAge: 60000` para aprovechar una ubicación de hace menos de un minuto.
-- El navegador **solo permite la geolocalización en HTTPS o en `localhost`**. En Vercel la app irá con HTTPS, así que funcionará en el móvil.
+- El navegador **solo permite la geolocalización en HTTPS o en `localhost`**. En Vercel la app va con HTTPS, y lo comprobé en el móvil (ver [testing.md](testing.md)).
 
 Se usa en el formulario de zonas: el botón **Usar mi ubicación actual** rellena el campo de ubicación (ver `docs/forms.md`).
 

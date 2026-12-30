@@ -81,8 +81,7 @@ pesca-fullstack/
 - [Formularios](docs/forms.md)
 - [Pruebas](docs/testing.md)
 - [Despliegue](docs/deployment.md)
-
-La reflexión final (`retrospective.md`) se añadirá al terminar el proyecto.
+- [Retrospectiva](docs/retrospective.md)
 
 ## Autor
 
