@@ -103,7 +103,7 @@ flowchart LR
 |---|---|---|
 | **Routes** | `routes/` | Define qué URL y qué verbo HTTP llama a qué controlador |
 | **Controllers** | `controllers/` | Recibe la petición, **valida los datos de entrada** y devuelve la respuesta con el código HTTP adecuado |
-| **Services** | `services/` | La lógica de negocio: reglas de las zonas, llamadas a Open-Meteo, cálculo del índice de pesca |
+| **Services** | `services/` | La lógica de negocio: reglas de las zonas, llamadas a Open-Meteo, cálculo del índice de pesca y de la marea |
 | **Repositories** | `repositories/` | El acceso a los datos. Ahora, un array en memoria; en el proyecto 6, PostgreSQL |
 
 Carpetas de apoyo:
@@ -209,7 +209,21 @@ interface SpotConditions {
   }
   hourly: ConditionsSnapshot[]
   fishingIndex: FishingIndex
+  tide?: TideInfo         // solo si hay datos del nivel del mar para la zona
   source: 'open-meteo'
+}
+
+interface TideInfo {
+  state: 'subiendo' | 'bajando' | 'pleamar' | 'bajamar'
+  height: number          // nivel actual, en m respecto al nivel medio del mar
+  events: {               // próximas pleamares y bajamares (unas 36 horas)
+    type: 'pleamar' | 'bajamar'
+    time: string          // hora local, aproximada a 5 minutos
+    height: number        // m respecto al nivel medio del mar
+    change: number        // m que sube o baja el agua desde la marea anterior
+  }[]
+  range: number           // m de diferencia entre el nivel más alto y el más bajo en 24 h
+  significant: boolean    // false si la marea apenas se nota (Mediterráneo)
 }
 
 // Formato común de los errores
@@ -290,6 +304,34 @@ La respuesta incluye:
 
 Es un indicador orientativo: la app mostrará siempre un aviso de que los datos proceden de modelos meteorológicos y no deben usarse como única fuente para decisiones de seguridad.
 
+## 8.1 Marea
+
+La marea se calcula en el backend, en `services/tide.service.ts`, a partir de la variable `sea_level_height_msl` de la API marina de Open-Meteo: el nivel del mar hora a hora, que incluye la marea y el efecto de la presión atmosférica. Para la marea se piden 40 horas de previsión en lugar de 24, así siempre se encuentran la próxima pleamar y la próxima bajamar, y 8 horas pasadas en lugar de 3, para tener también la marea anterior.
+
+1. **Pleamares y bajamares:** son los máximos y mínimos de la serie: una hora cuyo nivel es mayor (o menor) que el de la hora anterior y el de la siguiente.
+2. **Hora más precisa:** los datos son de hora en hora, pero la pleamar casi nunca cae en punto. Con los tres valores alrededor del máximo se ajusta una parábola y se calcula en qué minuto está el pico, redondeado a 5 minutos.
+3. **Estado actual:** si hay una pleamar o una bajamar a menos de 1 hora, se dice que estamos en ella; si no, **subiendo** o **bajando** según el nivel de la hora anterior y la siguiente.
+4. **Cuánto sube o baja el agua:** para cada pleamar o bajamar se calcula la diferencia con la marea anterior (`change`). Es lo que se muestra en la app en lugar de la altura (ver el ajuste más abajo).
+5. **Marea poco significativa:** si entre el nivel más alto y el más bajo de las próximas 24 horas hay menos de 30 cm, se indica que apenas se nota. Es lo habitual en el Mediterráneo.
+
+De momento es **solo informativa**: no cuenta en el índice de pesca. Más adelante se podría añadir como factor (por ejemplo, "marea subiendo: favorable"), porque muchos pescadores lo tienen en cuenta.
+
+### Ajuste tras la prueba con datos reales (30/12/2026)
+
+Al terminar la primera versión comparé el resultado de la app para la Playa de la Concha con una tabla oficial de mareas del mismo día:
+
+| | App | Tabla oficial | Diferencia |
+|---|---|---|---|
+| Bajamar | 15:25 | 15:29 | 4 min |
+| Pleamar | 21:50 | 21:53 | 3 min |
+| Diferencia entre bajamar y pleamar | 0,72 − (−1,68) = 2,40 m | 3,42 − 1,05 = 2,37 m | 3 cm |
+
+Las **horas** y **cuánto sube el agua** coincidían muy bien, pero las **alturas** no: la app mostraba −1,68 m y +0,72 m y la tabla 1,05 m y 3,42 m. No era un error, sino que se miden desde puntos distintos: Open-Meteo desde el **nivel medio del mar** (por eso salen negativos) y las tablas oficiales desde el **cero hidrográfico**, que es aproximadamente el nivel de las mareas más bajas.
+
+Como un usuario que compare con una tabla podría pensar que los datos están mal, cambié lo que se muestra: en lugar de la altura, cada pleamar y bajamar indica **cuánto sube o baja el agua desde la marea anterior** ("Pleamar 21:50 · Sube 2,4 m"), que se entiende sin saber desde dónde se mide. La altura se sigue devolviendo en la API (`height`), por si se necesita más adelante.
+
+**Limitación:** Open-Meteo avisa de que este dato no sirve para la navegación costera. Es un modelo de baja resolución y, en bahías, rías o puertos, la hora y la altura reales pueden variar. La app lo indica en la tarjeta de la marea.
+
 ## 9. Puntos de extensión (preparado para el futuro)
 
 La aplicación queda preparada para las mejoras futuras descritas en [idea.md](idea.md):
@@ -311,6 +353,7 @@ La aplicación queda preparada para las mejoras futuras descritas en [idea.md](i
 - **Datos en memoria:** las zonas se guardan en el servidor en memoria y se cargan unos datos de ejemplo al arrancar. En Vercel el servidor se reinicia cada cierto tiempo y en cada despliegue, así que los cambios pueden perderse. Es una limitación asumida en esta fase y se resuelve en el proyecto 6.
 - **Sin usuarios:** todos los que usan la app ven y modifican las mismas zonas.
 - **Datos orientativos:** proceden de modelos meteorológicos por horas y por zonas de varios kilómetros, no de una estación en el punto exacto.
+- **Marea aproximada:** calculada con un modelo de baja resolución; no sustituye a las tablas oficiales de mareas.
 - **Uso no comercial:** Open-Meteo es gratuito para uso no comercial, que es el caso de esta app.
 
 ## 11. Despliegue

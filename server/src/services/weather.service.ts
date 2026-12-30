@@ -4,7 +4,9 @@ import type {
   CurrentConditions,
   MarineConditions,
   PressureTrend,
+  TideInfo,
 } from '../types/conditions'
+import { calculateTide } from './tide.service'
 import { HttpError, upstreamError } from '../utils/HttpError'
 
 // Servicio del tiempo: es el ÚNICO sitio de la aplicación que habla con Open-Meteo.
@@ -14,6 +16,8 @@ import { HttpError, upstreamError } from '../utils/HttpError'
 
 const PAST_HOURS = 3 // Para calcular la tendencia de la presión
 const FORECAST_HOURS = 24 // Previsión por horas que se devuelve
+const TIDE_FORECAST_HOURS = 40 // Para la marea se piden más horas, así siempre se encuentran la próxima pleamar y bajamar
+const TIDE_PAST_HOURS = 8 // …y más horas pasadas, para tener la marea anterior y saber cuánto sube o baja el agua
 
 const WEATHER_VARIABLES = [
   'temperature_2m',
@@ -29,6 +33,7 @@ const MARINE_VARIABLES = [
   'wave_period',
   'wave_direction',
   'sea_surface_temperature',
+  'sea_level_height_msl', // Nivel del mar: incluye la marea
 ] as const
 
 type WeatherVariable = (typeof WEATHER_VARIABLES)[number]
@@ -45,6 +50,7 @@ export interface WeatherData {
   timezone: string
   current: CurrentConditions
   hourly: ConditionsSnapshot[]
+  tide?: TideInfo
 }
 
 // Hace una petición a Open-Meteo y devuelve el JSON, o lanza un error 502
@@ -104,6 +110,8 @@ export async function getMarineWeather(latitude: number, longitude: number): Pro
     fetchOpenMeteo<WeatherVariable>(env.openMeteo.forecastUrl, latitude, longitude, WEATHER_VARIABLES),
     fetchOpenMeteo<MarineVariable>(env.openMeteo.marineUrl, latitude, longitude, MARINE_VARIABLES, {
       cell_selection: 'sea',
+      past_hours: String(TIDE_PAST_HOURS),
+      forecast_hours: String(TIDE_FORECAST_HOURS),
     }),
   ])
 
@@ -155,6 +163,14 @@ export async function getMarineWeather(latitude: number, longitude: number): Pro
   const threeHoursAgo = snapshots[Math.max(0, currentIndex - 3)]
   const pressureChange3h = round(currentSnapshot.pressure - threeHoursAgo.pressure)
 
+  // Marea: se calcula con la serie marina completa (más larga que la del tiempo)
+  const marineNowIndex = marine.hourly.time.indexOf(currentSnapshot.time)
+  const tide = calculateTide(
+    marine.hourly.time,
+    marine.hourly.sea_level_height_msl ?? [],
+    marineNowIndex === -1 ? TIDE_PAST_HOURS : marineNowIndex,
+  )
+
   return {
     timezone: weather.timezone,
     current: {
@@ -163,6 +179,7 @@ export async function getMarineWeather(latitude: number, longitude: number): Pro
       pressureChange3h,
     },
     hourly: snapshots.slice(currentIndex, currentIndex + FORECAST_HOURS),
+    tide,
   }
 }
 

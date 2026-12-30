@@ -77,8 +77,9 @@ pesca-fullstack/
 - [Hooks y custom hooks](docs/hooks.md)
 - [Context y estado global](docs/context.md)
 - [Formularios](docs/forms.md)
+- [Pruebas](docs/testing.md)
 
-El resto de documentos (`testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
+El resto de documentos (`deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
 
 ## Autor
 

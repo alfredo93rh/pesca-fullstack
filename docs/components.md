@@ -25,7 +25,8 @@ src/components/
     ├── FishingIndexBadge.tsx
     ├── FishingIndexCard.tsx
     ├── HourlyForecast.tsx
-    └── SpotConditionsSection.tsx
+    ├── SpotConditionsSection.tsx
+    └── TideCard.tsx
 ```
 
 He separado los componentes **genéricos** (`ui/`) de los **del dominio** de la app (`spots/` y `conditions/`). Los de `ui/` reciben todo por props y no llaman a la API, así que se pueden reutilizar en cualquier parte. Los del dominio saben qué es una zona o un índice de pesca.
@@ -238,6 +239,19 @@ Previsión de las **próximas 24 horas** (la primera es "Ahora"):
 
 El viento se muestra en la unidad elegida en Ajustes. Los límites son los mismos que usa el índice de pesca en el backend para "mala"; están copiados en el componente con un comentario, así que si se cambian en un lado hay que cambiarlos en el otro.
 
+### TideCard
+
+Estado de la **marea**: subiendo, bajando, pleamar o bajamar; la diferencia entre la marea más alta y la más baja de las próximas 24 horas, y las próximas pleamares y bajamares con su hora ("15:20" o "mañana 03:45") y cuánto sube o baja el agua desde la marea anterior ("Sube 2,4 m").
+
+No muestra la altura de cada marea porque Open-Meteo la mide desde el nivel medio del mar y las tablas oficiales desde el cero hidrográfico: los números no coincidirían y el usuario podría pensar que están mal. Se decidió así después de comparar la app con una tabla oficial (ver `docs/testing.md`).
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `tide` | `TideInfo` | Datos de la marea que calcula el backend |
+| `now` | `string` | Hora actual de la zona, para saber si cada evento es hoy o mañana |
+
+Si la marea es muy pequeña (menos de 30 cm, como en el Mediterráneo) lo explica, y siempre avisa de que las horas son aproximadas y no sirven para navegar. Solo se muestra si la API devuelve datos de marea.
+
 ### SpotConditionsSection
 
 Es el único componente de esta carpeta que **pide datos a la API**: usa el custom hook `useSpotConditions` y muestra los tres estados de red:
@@ -247,7 +261,7 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 | Cargando | `Loader` "Consultando las condiciones…" |
 | Error | `ErrorMessage` con el botón **Reintentar** |
 | La ubicación no está en la costa (`NO_MARINE_DATA`) | Aviso y botón **Corregir la ubicación**, sin Reintentar (daría el mismo resultado) |
-| Datos | `FishingIndexCard` + `ConditionsPanel` + `HourlyForecast` |
+| Datos | `FishingIndexCard` + `ConditionsPanel` + `TideCard` (si hay datos de marea) + `HourlyForecast` |
 
 | Prop | Tipo |
 |---|---|
@@ -292,4 +306,4 @@ Todos los componentes tienen clases `dark:` de Tailwind (por ejemplo `bg-white d
 
 ## 10. Pendiente
 
-- Mostrar el estado de la **marea** en el detalle (tarjeta "Mareas").
+- Usar la marea como factor del índice de pesca (por ejemplo, "marea subiendo: favorable").

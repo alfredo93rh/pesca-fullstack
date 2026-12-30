@@ -6,6 +6,7 @@ import { Loader } from '../ui/Loader'
 import { ConditionsPanel } from './ConditionsPanel'
 import { FishingIndexCard } from './FishingIndexCard'
 import { HourlyForecast } from './HourlyForecast'
+import { TideCard } from './TideCard'
 
 interface SpotConditionsSectionProps {
   spotId: string
@@ -43,6 +44,8 @@ export function SpotConditionsSection({ spotId }: SpotConditionsSectionProps) {
     <>
       <FishingIndexCard index={conditions.fishingIndex} />
       <ConditionsPanel conditions={conditions.current} />
+      {/* La marea solo aparece si Open-Meteo tiene datos del nivel del mar para la zona */}
+      {conditions.tide && <TideCard tide={conditions.tide} now={conditions.current.time} />}
       <HourlyForecast hours={conditions.hourly} />
 
       {/* Cuándo se consultaron los datos, botón para actualizar y fuente (Open-Meteo pide citarla) */}

@@ -15,6 +15,9 @@ export type {
   MarineConditions,
   PressureTrend,
   SpotConditions,
+  TideEvent,
+  TideInfo,
+  TideState,
 } from '../../server/src/types/conditions'
 export type {
   CreateSpotInput,

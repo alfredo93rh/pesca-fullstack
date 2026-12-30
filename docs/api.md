@@ -322,6 +322,16 @@ El backend consulta a la vez la API meteorológica y la API marina de Open-Meteo
       "El viento es moderado la mayor parte del tiempo (21.7 km/h), pero puede haber rachas puntuales de hasta 38.2 km/h que dificulten el lance o muevan el sedal en algunos momentos."
     ]
   },
+  "tide": {
+    "state": "subiendo",
+    "height": 0.07,
+    "events": [
+      { "type": "pleamar", "time": "2026-12-23T18:35", "height": 0.15, "change": 0.27 },
+      { "type": "bajamar", "time": "2026-12-24T00:50", "height": -0.14, "change": 0.29 }
+    ],
+    "range": 0.29,
+    "significant": false
+  },
   "source": "open-meteo"
 }
 ```
@@ -339,10 +349,18 @@ El backend consulta a la vez la API meteorológica y la API marina de Open-Meteo
 | `fishingIndex.level` | `buena`, `regular` o `mala` |
 | `fishingIndex.reasons` | Un motivo por cada factor que se ha tenido en cuenta |
 | `fishingIndex.warnings` | Avisos a destacar en la interfaz (por ejemplo, rachas fuertes). Puede estar vacío |
+| `tide` | Marea. Solo aparece si Open-Meteo tiene datos del nivel del mar para la zona |
+| `tide.state` | `subiendo`, `bajando`, `pleamar` o `bajamar` |
+| `tide.height` | Nivel actual del mar, en m respecto al nivel medio |
+| `tide.events` | Próximas pleamares y bajamares (hasta 4), con hora local aproximada a 5 minutos |
+| `tide.events[].height` | Altura en m respecto al **nivel medio del mar**. No coincide con las tablas oficiales, que miden desde el cero hidrográfico |
+| `tide.events[].change` | Metros que sube (pleamar) o baja (bajamar) el agua desde la marea anterior. Es el dato que muestra la app |
+| `tide.range` | Diferencia en m entre el nivel más alto y el más bajo de las próximas 24 horas |
+| `tide.significant` | `false` si la diferencia es de menos de 30 cm (la marea apenas se nota, como en el Mediterráneo) |
 
 **Unidades:** temperaturas en °C, presión en hPa, viento y rachas en km/h, direcciones en grados (de dónde viene el viento o el oleaje; 0° = norte), precipitación en mm, altura de ola en metros y periodo de ola en segundos.
 
-Los criterios del índice de pesca están explicados en [design.md](design.md#8-índice-de-pesca-orientativo).
+Los criterios del índice de pesca están explicados en [design.md](design.md#8-índice-de-pesca-orientativo), y el cálculo de la marea en [design.md](design.md#81-marea). La marea es orientativa y no sirve para navegar.
 
 **Respuestas de error**
 
