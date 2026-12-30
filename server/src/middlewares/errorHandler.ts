@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
-import type { ApiError } from '../types/api'
-import { HttpError } from '../utils/HttpError'
+import type { ApiError } from '../types/api.js'
+import { HttpError } from '../utils/HttpError.js'
 
 // Responde 404 a cualquier ruta de la API que no exista
 export function notFoundHandler(req: Request, res: Response<ApiError>) {

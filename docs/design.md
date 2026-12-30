@@ -364,4 +364,4 @@ Frontend y backend se despliegan juntos en un único proyecto de Vercel:
 - La API de Express se ejecuta como función de Vercel en la ruta `/api`, reutilizando `server/src/app.ts`.
 - Como ambos están en la misma dirección, el frontend llama a `/api/v1/...` igual en desarrollo (gracias al proxy de Vite) que en producción.
 
-El proceso completo irá en `deployment.md`.
+El proceso completo está en [deployment.md](deployment.md).

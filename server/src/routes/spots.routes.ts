@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import * as conditionsController from '../controllers/conditions.controller'
-import * as spotsController from '../controllers/spots.controller'
+import * as conditionsController from '../controllers/conditions.controller.js'
+import * as spotsController from '../controllers/spots.controller.js'
 
 // Rutas de las zonas de pesca. Se montan en /api/v1/spots (ver app.ts)
 export const spotsRouter = Router()

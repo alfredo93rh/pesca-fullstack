@@ -1,13 +1,13 @@
-import { env } from '../config/env'
+import { env } from '../config/env.js'
 import type {
   ConditionsSnapshot,
   CurrentConditions,
   MarineConditions,
   PressureTrend,
   TideInfo,
-} from '../types/conditions'
-import { calculateTide } from './tide.service'
-import { HttpError, upstreamError } from '../utils/HttpError'
+} from '../types/conditions.js'
+import { calculateTide } from './tide.service.js'
+import { HttpError, upstreamError } from '../utils/HttpError.js'
 
 // Servicio del tiempo: es el ÚNICO sitio de la aplicación que habla con Open-Meteo.
 // Pide los datos a la API meteorológica y a la marina, los combina y los convierte

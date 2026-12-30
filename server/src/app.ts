@@ -1,7 +1,7 @@
 import express from 'express'
-import { errorHandler, notFoundHandler } from './middlewares/errorHandler'
-import { healthRouter } from './routes/health.routes'
-import { spotsRouter } from './routes/spots.routes'
+import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
+import { healthRouter } from './routes/health.routes.js'
+import { spotsRouter } from './routes/spots.routes.js'
 
 // Crea y configura la aplicación de Express.
 // Está separada de index.ts para poder reutilizarla al desplegar en Vercel.

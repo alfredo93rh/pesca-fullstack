@@ -22,7 +22,7 @@ export default defineConfig([
   },
   // Backend y archivos de configuración (se ejecutan en Node)
   {
-    files: ['server/**/*.ts', '*.config.ts'],
+    files: ['server/**/*.ts', 'api/**/*.ts', '*.config.ts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
       globals: globals.node,

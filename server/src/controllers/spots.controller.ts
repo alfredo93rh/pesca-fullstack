@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
-import * as spotsService from '../services/spots.service'
-import { validateCreateSpot, validateUpdateSpot } from '../validators/spot.validator'
+import * as spotsService from '../services/spots.service.js'
+import { validateCreateSpot, validateUpdateSpot } from '../validators/spot.validator.js'
 
 // Los controladores reciben la petición HTTP, validan los datos de entrada,
 // llaman al service y responden con el código HTTP adecuado.

@@ -1,4 +1,4 @@
-import type { CurrentConditions, FishingIndex, FishingLevel } from '../types/conditions'
+import type { CurrentConditions, FishingIndex, FishingLevel } from '../types/conditions.js'
 
 // Índice de pesca orientativo (ver docs/design.md, apartado 8).
 // 1. Se valoran el oleaje y el viento constante (medio): manda el más desfavorable,

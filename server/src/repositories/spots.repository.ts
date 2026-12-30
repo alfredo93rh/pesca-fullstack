@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { seedSpots } from '../data/spots.seed'
-import type { CreateSpotInput, Spot, UpdateSpotInput } from '../types/spot'
+import { seedSpots } from '../data/spots.seed.js'
+import type { CreateSpotInput, Spot, UpdateSpotInput } from '../types/spot.js'
 
 // Contrato del repositorio de zonas: qué operaciones existen, sin decir cómo se hacen.
 // Todas devuelven promesas (async) para que en el proyecto 6 se pueda cambiar

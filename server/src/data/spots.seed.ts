@@ -1,4 +1,4 @@
-import type { Spot } from '../types/spot'
+import type { Spot } from '../types/spot.js'
 
 // Datos de ejemplo que se cargan al arrancar el servidor.
 // Mientras no haya base de datos (proyecto 6), las zonas viven en memoria.

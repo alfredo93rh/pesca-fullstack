@@ -1,4 +1,4 @@
-import type { TideEvent, TideInfo, TideState } from '../types/conditions'
+import type { TideEvent, TideInfo, TideState } from '../types/conditions.js'
 
 // Servicio de mareas: a partir del nivel del mar hora a hora calcula si la marea
 // sube o baja y cuándo serán las próximas pleamares y bajamares.

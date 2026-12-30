@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
-import { getSpotConditions } from '../services/conditions.service'
-import * as spotsService from '../services/spots.service'
+import { getSpotConditions } from '../services/conditions.service.js'
+import * as spotsService from '../services/spots.service.js'
 
 type IdParams = { id: string }
 

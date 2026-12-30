@@ -1,6 +1,6 @@
-import { SPOT_TYPES } from '../types/spot'
-import type { CreateSpotInput, SpotType, UpdateSpotInput } from '../types/spot'
-import { badRequest } from '../utils/HttpError'
+import { SPOT_TYPES } from '../types/spot.js'
+import type { CreateSpotInput, SpotType, UpdateSpotInput } from '../types/spot.js'
+import { badRequest } from '../utils/HttpError.js'
 
 // Validación de los datos que llegan del cliente (la "frontera de red").
 // Nunca hay que fiarse de lo que envía el cliente: se comprueba todo aquí

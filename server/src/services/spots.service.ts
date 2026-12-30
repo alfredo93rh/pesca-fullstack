@@ -1,6 +1,6 @@
-import { spotsRepository } from '../repositories/spots.repository'
-import type { CreateSpotInput, Spot, UpdateSpotInput } from '../types/spot'
-import { notFound } from '../utils/HttpError'
+import { spotsRepository } from '../repositories/spots.repository.js'
+import type { CreateSpotInput, Spot, UpdateSpotInput } from '../types/spot.js'
+import { notFound } from '../utils/HttpError.js'
 
 // Lógica de negocio de las zonas de pesca.
 // El service no sabe nada de HTTP (req, res): solo trabaja con datos

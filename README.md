@@ -59,9 +59,11 @@ npm run dev
 
 ```
 pesca-fullstack/
+├── api/           Punto de entrada de la API en Vercel (reutiliza server/src/app.ts)
 ├── docs/          Documentación del proyecto
 ├── server/src/    Backend (Express): routes, controllers, services, repositories, config
-└── src/           Frontend (React): components, pages, hooks, context, api, types, utils
+├── src/           Frontend (React): components, pages, hooks, context, api, types, utils
+└── vercel.json    Configuración de Vercel (rutas de la API y de la SPA)
 ```
 
 ## Documentación
@@ -78,8 +80,9 @@ pesca-fullstack/
 - [Context y estado global](docs/context.md)
 - [Formularios](docs/forms.md)
 - [Pruebas](docs/testing.md)
+- [Despliegue](docs/deployment.md)
 
-El resto de documentos (`deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
+La reflexión final (`retrospective.md`) se añadirá al terminar el proyecto.
 
 ## Autor
 
