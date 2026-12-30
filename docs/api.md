@@ -11,6 +11,7 @@ API REST del backend (Express). Gestiona las zonas de pesca y devuelve las condi
 | **Formato** | JSON en peticiones y respuestas (`Content-Type: application/json`) |
 | **Versión** | `v1`, incluida en la URL |
 | **Autenticación** | No tiene (mejora futura: usuarios) |
+| **Documentación interactiva** | [`/api/docs`](https://pesca-fullstack.vercel.app/api/docs) (Swagger UI) y la especificación en [`/api/v1/openapi.json`](https://pesca-fullstack.vercel.app/api/v1/openapi.json). Ver [más abajo](#documentación-interactiva-con-swagger-bonus) |
 
 ### Resumen de endpoints
 
@@ -389,7 +390,38 @@ Los criterios del índice de pesca están explicados en [design.md](design.md#8-
 
 ---
 
+## Documentación interactiva con Swagger (bonus)
+
+> Mejora añadida después de la entrega (30/12/2026).
+
+Además de este documento, la API se describe en una **especificación OpenAPI**: un archivo JSON con un formato estándar que explica cada endpoint, sus parámetros, el cuerpo de las peticiones y las respuestas, con sus tipos. Al ser un estándar, lo entienden muchas herramientas: Swagger UI, Postman (que puede importarlo y crear las peticiones solo), generadores de código…
+
+| Dirección | Qué es |
+|---|---|
+| `/api/v1/openapi.json` | La especificación OpenAPI 3.1, en JSON |
+| `/api/docs` | **Swagger UI**: una página que lee la especificación y muestra la API de forma visual |
+
+En local: http://localhost:3000/api/docs (o http://localhost:5173/api/docs, a través del proxy de Vite). En producción: https://pesca-fullstack.vercel.app/api/docs.
+
+**Cómo se usa Swagger UI:** cada endpoint aparece con su color según el método (`GET` azul, `POST` verde, `PATCH` turquesa y `DELETE` rojo). Al desplegarlo se ven sus parámetros, el cuerpo que espera, las respuestas posibles con ejemplos y los esquemas de los datos. Con **Try it out** → **Execute** se lanza la petición de verdad y se ve la respuesta, con el comando `curl` equivalente. En producción, las peticiones que crean, modifican o borran zonas cambian los datos reales de la app (que, de todas formas, vuelven a los de ejemplo cuando se reinicia el servidor).
+
+**Archivos:**
+
+| Archivo | Qué hace |
+|---|---|
+| `server/src/docs/openapi.ts` | La especificación. Los esquemas copian los tipos de `server/src/types/` |
+| `server/src/routes/docs.routes.ts` | Sirve la especificación en JSON y la página de Swagger UI |
+
+**Decisiones:**
+
+- **Swagger UI desde la CDN de jsDelivr, sin instalar nada.** La página carga Swagger UI desde `cdn.jsdelivr.net` con la **versión fija** (5.36.0). Así no se añade ninguna dependencia al proyecto y funciona igual en local que en la función de Vercel. La alternativa, el paquete `swagger-ui-express`, sirve los archivos de Swagger desde `node_modules`, y en Vercel habría que comprobar que esos archivos se incluyen en la función.
+- **Con `integrity` (SRI, *Subresource Integrity*).** Cargar código de otro servidor tiene un riesgo: si alguien modificara el archivo en la CDN, mi página ejecutaría ese código. Con el atributo `integrity`, el navegador calcula el hash del archivo descargado y, si no coincide con el que he puesto, **no lo ejecuta**. Los hashes se calcularon a partir del paquete oficial de npm.
+- **La especificación se escribe a mano.** Hay herramientas que la generan a partir del código, pero con 7 endpoints es más sencillo y se entiende mejor escrita directamente. El inconveniente es que **hay que mantenerla**: si cambia la API, hay que cambiar también `openapi.ts`. Para comprobar que coinciden, la probé contra las respuestas reales de la API (ver [testing.md](testing.md#9-documentación-de-la-api-con-swagger-bonus-30122026)).
+- **`servers: /api/v1`**, una dirección relativa: el botón Execute funciona igual en local que en producción, sin cambiar nada.
+
 ## Cómo probar la API
+
+**Lo más cómodo:** abrir [`/api/docs`](#documentación-interactiva-con-swagger-bonus) y usar **Try it out**.
 
 **Peticiones GET:** basta con abrir la URL en el navegador, por ejemplo `http://localhost:5173/api/v1/spots`.
 

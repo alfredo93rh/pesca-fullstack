@@ -169,3 +169,23 @@ Después de añadir la carga diferida ([routing.md](routing.md#7-carga-diferida-
 
 Para repetir la prueba 8 a mano: F12 → pestaña **Red** → en el desplegable de limitación de red, elegir una conexión lenta (por ejemplo, 3G) y pulsar en Ajustes. Para la 9: en la pestaña Red, clic derecho sobre el archivo `SpotDetailPage-….js` → bloquear la URL de esa solicitud, y abrir una zona. Hay que hacerlo con `npm run build` y `npm run preview`: con `npm run dev` las páginas no van en archivos separados con ese nombre.
 
+## 9. Documentación de la API con Swagger (bonus, 30/12/2026)
+
+Después de añadir la especificación OpenAPI y Swagger UI ([api.md](api.md#documentación-interactiva-con-swagger-bonus)), comprobé que la especificación es correcta y que **coincide con lo que la API responde de verdad**:
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Validar `openapi.json` con un validador de OpenAPI (`@apidevtools/swagger-parser`) | Especificación OpenAPI 3.1 válida |
+| 2 | Lanzar 16 peticiones reales (los 7 endpoints, con casos correctos y de error) y comprobar cada respuesta con su esquema de la especificación | Las 16 cumplen el esquema, y todos los códigos de respuesta están documentados |
+| 3 | Repetir la prueba 2 sin permitir campos que no estén en la especificación | Correcto: la API no devuelve ningún campo sin documentar |
+| 4 | Abrir `/api/docs` | Se ven los 7 endpoints, agrupados en Estado, Zonas y Condiciones |
+| 5 | Try it out → Execute en `GET /spots` | Respuesta `200` con las zonas |
+| 6 | Servir Swagger UI con un byte cambiado (simulando que alguien lo ha modificado en la CDN) | El navegador no lo ejecuta: avisa de que el hash no coincide (`integrity`) y la página no carga |
+| 7 | Backend convertido a JavaScript y ejecutado con Node.js, como en Vercel | `/api/docs` y `/api/v1/openapi.json` responden `200` |
+| 8 | Las demás rutas de la API y la 404 de la API | Sin cambios |
+| 9 | `npm run build` y `npm run lint` | Sin errores |
+
+Los casos de error de la prueba 2: zona inexistente (`404`), crear sin nombre y con JSON mal formado (`400`), modificar sin campos (`400`), borrar dos veces (`404`), zona de interior (`400` `NO_MARINE_DATA`) y Open-Meteo caído (`502`).
+
+Las pruebas 1 a 3 usan herramientas instaladas solo para probar, fuera del proyecto. Si se cambia la API, conviene repetirlas para que la especificación no se quede desfasada.
+

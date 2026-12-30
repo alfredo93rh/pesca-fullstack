@@ -1,5 +1,6 @@
 import express from 'express'
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
+import { docsRouter, openApiRouter } from './routes/docs.routes.js'
 import { healthRouter } from './routes/health.routes.js'
 import { spotsRouter } from './routes/spots.routes.js'
 
@@ -13,6 +14,10 @@ app.use(express.json())
 // Rutas de la API, todas bajo /api/v1
 app.use('/api/v1/health', healthRouter)
 app.use('/api/v1/spots', spotsRouter)
+
+// Documentación de la API: la especificación OpenAPI y la página interactiva (Swagger UI)
+app.use('/api/v1/openapi.json', openApiRouter)
+app.use('/api/docs', docsRouter)
 
 // Rutas de la API que no existen → 404
 app.use('/api', notFoundHandler)

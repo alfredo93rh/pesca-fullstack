@@ -11,6 +11,7 @@ Proyecto de la **Fase 5: integración y despliegue de una aplicación fullstack*
 - **Tablero de Trello:** [pesca-fullstack · Fase 5](https://trello.com/b/vJTkzRSy/pesca-fullstack-fase-5)
 - **Aplicación desplegada:** https://pesca-fullstack.vercel.app
 - **API desplegada:** https://pesca-fullstack.vercel.app/api/v1 (por ejemplo, [estado de la API](https://pesca-fullstack.vercel.app/api/v1/health) o [lista de zonas](https://pesca-fullstack.vercel.app/api/v1/spots))
+- **Documentación interactiva de la API (Swagger):** https://pesca-fullstack.vercel.app/api/docs
 
 ## Tecnologías
 
@@ -43,6 +44,7 @@ npm run dev
 
 - Frontend: http://localhost:5173
 - API: http://localhost:3000 (desde el frontend se accede a través de `/api`)
+- Documentación de la API (Swagger): http://localhost:3000/api/docs
 
 ### Scripts disponibles
 
