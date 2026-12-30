@@ -95,11 +95,41 @@ Open-Meteo no necesita clave, así que no hay ningún secreto que guardar. Si en
 
 A partir de aquí, **cada `git push` a `main` despliega automáticamente** una nueva versión. Así se trabaja con integración continua: no hay que subir nada a mano.
 
-## 5. Comprobaciones en producción
+## 5. Primer despliegue (30/12/2026)
 
-<!-- Se completa después del primer despliegue -->
+**Direcciones:**
 
-## 6. Plan gratuito y limitaciones
+| | URL |
+|---|---|
+| Aplicación | https://pesca-fullstack.vercel.app |
+| API | https://pesca-fullstack.vercel.app/api/v1 |
+
+Vercel también crea otras direcciones para el mismo proyecto (por ejemplo `pesca-fullstack-git-main-alfredo93rh.vercel.app`, la de la rama `main`, y una distinta para cada despliegue). Esas están protegidas con el inicio de sesión de Vercel; la pública es `pesca-fullstack.vercel.app`.
+
+**Un paso previo en GitHub:** al importar el proyecto, `pesca-fullstack` no aparecía en la lista de Vercel, solo `taskflow`. La aplicación de Vercel en GitHub solo tenía permiso para ver ese repositorio. Lo arreglé en **Adjust GitHub App Permissions → Repository access → Only select repositories**, añadiendo `pesca-fullstack`. Elegí dar acceso solo a los repositorios necesarios, no a todos, para que Vercel no vea más de lo que necesita. GitHub pidió confirmar la identidad por correo (modo *sudo*) por ser un cambio de permisos.
+
+El despliegue tardó unos **20 segundos**, sin errores.
+
+## 6. Comprobaciones en producción
+
+| Prueba | Resultado |
+|---|---|
+| `GET /api/v1/health` | `200` `{"status":"ok"}` |
+| `GET /api/v1/spots` | `200` con las 3 zonas de ejemplo (se ven en la página de inicio) |
+| `GET /api/v1/spots/:id/conditions` (Playa de la Concha) | `200` con datos reales de Open-Meteo: condiciones, 24 horas de previsión, índice de pesca y marea |
+| `GET /api/v1/nada` (ruta que no existe) | `404` con el formato de error de la API |
+| Abrir directamente `/spots/:id` (o recargar la página) | `200`: devuelve `index.html` y React Router muestra la zona (la regla SPA de `vercel.json` funciona) |
+| Región de la función | `cdg1` (París), según la cabecera `x-vercel-id` de la respuesta |
+| Errores en los registros de Vercel | Ninguno |
+| Desde el móvil | Pendiente |
+
+**Mejora tras la prueba:** el mensaje del 404 mostraba también los parámetros de la dirección (lo que va detrás de `?`). Lo cambié para que muestre solo la ruta, porque los parámetros pueden llevar datos que no hace falta devolver.
+
+### Cómo ver los registros
+
+En el panel de Vercel, dentro del proyecto: **Deployments** muestra cada despliegue con su registro de compilación (lo que sale al ejecutar `npm run build`), y **Logs** muestra las peticiones que recibe la API en tiempo real, con los `console.error` del backend si algo falla (por ejemplo, si Open-Meteo no responde).
+
+## 7. Plan gratuito y limitaciones
 
 - **Plan Hobby de Vercel:** gratuito para proyectos personales y no comerciales, como este.
 - **Datos en memoria:** cada función de Vercel tiene su propia memoria y se reinicia cuando lleva un rato sin usarse o con cada despliegue. Las zonas que se creen pueden desaparecer y volverán las de ejemplo. Es una limitación asumida en esta fase; se resuelve en el proyecto 6 con la base de datos.

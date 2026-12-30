@@ -7,7 +7,7 @@ API REST del backend (Express). Gestiona las zonas de pesca y devuelve las condi
 | | |
 |---|---|
 | **URL base en local** | `http://localhost:3000/api/v1` (desde el frontend, `/api/v1` gracias al proxy de Vite) |
-| **URL base en producción** | pendiente (se añadirá tras el despliegue en Vercel) |
+| **URL base en producción** | `https://pesca-fullstack.vercel.app/api/v1` |
 | **Formato** | JSON en peticiones y respuestas (`Content-Type: application/json`) |
 | **Versión** | `v1`, incluida en la URL |
 | **Autenticación** | No tiene (mejora futura: usuarios) |

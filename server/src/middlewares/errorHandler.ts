@@ -5,7 +5,7 @@ import { HttpError } from '../utils/HttpError.js'
 // Responde 404 a cualquier ruta de la API que no exista
 export function notFoundHandler(req: Request, res: Response<ApiError>) {
   res.status(404).json({
-    error: { code: 'NOT_FOUND', message: `La ruta ${req.method} ${req.originalUrl} no existe` },
+    error: { code: 'NOT_FOUND', message: `La ruta ${req.method} ${req.originalUrl.split('?')[0]} no existe` },
   })
 }
 
