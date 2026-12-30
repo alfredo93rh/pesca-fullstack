@@ -84,9 +84,39 @@ La app se usará sobre todo desde el móvil, en la playa o justo antes de salir 
 |---|---|---|
 | Móvil (menos de 640 px) | (ninguno) | Navegación en una **barra fija abajo**, al alcance del pulgar. Todo en una columna. El modal de borrar sale **pegado abajo**. Botones del formulario a todo el ancho |
 | A partir de 640 px | `sm:` | El panel de condiciones pasa de 2 a 3 columnas. Los botones del modal y del formulario se ponen en fila. El modal sale centrado |
-| A partir de 768 px (tablet y ordenador) | `md:` | La barra de abajo desaparece y los enlaces pasan a la **cabecera**. La lista de zonas pasa a 2 columnas |
+| A partir de 768 px (tablet) | `md:` | La barra de abajo desaparece y los enlaces pasan a la **cabecera**. La lista de zonas pasa a 2 columnas |
+| A partir de 1024 px (ordenador) | `lg:` | El contenido se ensancha hasta 1152 px. La lista de zonas pasa a 3 columnas. El detalle se organiza en una cuadrícula (ver más abajo). El formulario y los Ajustes se quedan en una columna centrada de 672 px |
 
-**Ancho máximo:** en pantallas grandes el contenido no ocupa todo el ancho, sino una columna centrada de 768 px como máximo (`max-w-3xl`). Las líneas de texto demasiado largas cuestan de leer y las tarjetas estiradas se ven vacías. Por eso no hacen falta cambios para `lg:` (1024 px): a partir de ahí la app se ve igual, centrada.
+**Ancho máximo:** el contenido nunca ocupa todo el ancho de la pantalla:
+- Hasta 1024 px, una columna de 768 px como máximo (`max-w-3xl`).
+- En el ordenador, hasta **1152 px** (`lg:max-w-6xl`), centrado.
+- El **formulario** y los **Ajustes** se quedan siempre en 672 px (`max-w-2xl`). Un formulario de una columna estirado a todo el ancho se lee peor: los campos se vuelven muy largos y la vista tiene que recorrer demasiado.
+
+**El detalle en el ordenador:** las tarjetas se colocan en una cuadrícula de 5 columnas (`lg:grid-cols-5`):
+
+```
+┌── Índice de pesca (2) ──┬──── Condiciones ahora (3) ────┐
+├──────────── Marea (5): las 4 pleamares y bajamares en fila ────────────┤
+└──── Próximas 24 horas (5): las 24 horas a la vista, 8 por fila ────────┘
+```
+
+En la previsión por horas, en el móvil se desliza en horizontal; en el ordenador hay sitio para mostrar las 24 horas de golpe en una cuadrícula de 8 columnas y 3 filas, sin desplazarse. En el móvil y la tablet el orden de las tarjetas no cambia.
+
+### 2.5 Cambio tras revisar el resultado en el ordenador (30/12/2026)
+
+La primera versión del diseño responsive limitaba el contenido a 768 px en todas las pantallas, pensando en que los textos no se estirasen. Al comprobar el resultado en el ordenador vi que se quedaba **demasiado pequeño**: una franja estrecha en el centro, mucho espacio vacío a los lados y la necesidad de hacer scroll para ver cosas que cabían a la vez (en el detalle solo se veían 7 horas de la previsión).
+
+Decidí aprovechar el ancho **solo a partir de 1024 px** (`lg:`), sin tocar el móvil ni la tablet, que ya estaban bien:
+
+| | Antes | Después |
+|---|---|---|
+| Ancho del contenido en el ordenador | 768 px | 1152 px |
+| Mis zonas | 2 columnas | 3 columnas |
+| Detalle | Todo en una columna | Índice y condiciones lado a lado; marea y previsión a todo el ancho |
+| Previsión por horas | Se ven 7 horas, el resto con scroll | Se ven las 24 horas |
+| Formulario y Ajustes | 768 px | 672 px, centrados |
+
+Primero probé a poner las condiciones a la derecha ocupando dos filas (al lado del índice y de la marea), pero quedaba un hueco blanco grande dentro de la tarjeta. Lo cambié a que el índice y las condiciones compartan fila y la marea ocupe todo el ancho, con sus 4 pleamares y bajamares en fila. Las comprobaciones están en [testing.md](testing.md#6-ajuste-del-diseño-para-ordenador-30122026).
 
 **Pensado para el dedo:**
 - Los botones, enlaces y campos miden al menos **44 px de alto** (`min-h-11` o `py-3`), el tamaño que recomiendan las guías de Apple y de accesibilidad para pulsar con el dedo sin equivocarse. La única excepción es el enlace a Open-Meteo, que va dentro de una frase de texto pequeño (los enlaces dentro de un texto son una excepción aceptada en las pautas de accesibilidad). Lo comprobé midiendo todos los elementos pulsables de cada página (ver [testing.md](testing.md)).

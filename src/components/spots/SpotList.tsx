@@ -13,7 +13,7 @@ export function SpotList({ spots, emptyMessage = 'No hay zonas todavía.' }: Spo
   }
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
       {spots.map((spot) => (
         <li key={spot.id}>
           <SpotCard spot={spot} />

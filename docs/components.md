@@ -177,7 +177,7 @@ Tarjeta de una zona en la lista: nombre, tipo (Playa, Espigón, Roca) y las nota
 
 ### SpotList
 
-Lista de zonas: pinta una `SpotCard` por zona. En el móvil va en una columna y en pantallas medianas en dos (`md:grid-cols-2`). Si la lista está vacía, muestra un mensaje.
+Lista de zonas: pinta una `SpotCard` por zona. En el móvil va en una columna, en la tablet en dos (`md:grid-cols-2`) y en el ordenador en tres (`lg:grid-cols-3`). Si la lista está vacía, muestra un mensaje.
 
 | Prop | Tipo | Para qué |
 |---|---|---|
@@ -243,11 +243,12 @@ Previsión de las **próximas 24 horas** (la primera es "Ahora"):
 
 1. **Resumen**: olas mínimas y máximas, viento y rachas máximos, evolución de la **presión** (de cuánto a cuánto y si va bajando, subiendo o estable) y horas con lluvia. Si en algún momento la presión baja más de 3 hPa en 3 horas, lo indica ("bajada rápida mañana a las 05:00, posible cambio de tiempo"), con el mismo criterio que usa el backend para la presión actual. Se calcula con `useMemo`, porque recorre las 24 horas y solo debe repetirse si cambian los datos.
 2. **Aviso** en ámbar si en algún momento las condiciones pasan a ser malas (olas de 2 m o más, viento de más de 35 km/h o rachas de más de 50 km/h), con la hora en que empieza: "las condiciones empeoran mañana a las 02:00".
-3. **Lista por horas** que en el móvil se desliza con el dedo (`overflow-x-auto`). Cada hora muestra olas, viento, rachas, presión y lluvia, y los valores que superan esos límites salen en color ámbar. Cuando cambia el día aparece "Mañana".
+3. **Lista por horas** que en el móvil y la tablet se desliza con el dedo (`overflow-x-auto`); en el ordenador muestra las 24 horas en una cuadrícula de 8 columnas (`lg:grid-cols-8`), sin desplazarse. Cada hora muestra olas, viento, rachas, presión y lluvia, y los valores que superan esos límites salen en color ámbar. Cuando cambia el día aparece "Mañana".
 
 | Prop | Tipo |
 |---|---|
 | `hours` | `ConditionsSnapshot[]` |
+| `className` | `string` (opcional): clases extra para colocarla en la cuadrícula del detalle |
 
 El viento se muestra en la unidad elegida en Ajustes. Los límites son los mismos que usa el índice de pesca en el backend para "mala"; están copiados en el componente con un comentario, así que si se cambian en un lado hay que cambiarlos en el otro.
 
@@ -261,6 +262,9 @@ No muestra la altura de cada marea porque Open-Meteo la mide desde el nivel medi
 |---|---|---|
 | `tide` | `TideInfo` | Datos de la marea que calcula el backend |
 | `now` | `string` | Hora actual de la zona, para saber si cada evento es hoy o mañana |
+| `className` | `string` (opcional) | Clases extra para colocarla en la cuadrícula del detalle |
+
+En el ordenador las 4 pleamares y bajamares van en una fila (`lg:grid-cols-4`); en el móvil, de 2 en 2.
 
 Si la marea es muy pequeña (menos de 30 cm, como en el Mediterráneo) lo explica, y siempre avisa de que las horas son aproximadas y no sirven para navegar. Solo se muestra si la API devuelve datos de marea.
 
@@ -280,6 +284,8 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 | `spotId` | `string` |
 
 Debajo de los datos muestra la **hora de la consulta** ("Actualizado a las 13:15"), un botón **Actualizar** que vuelve a pedirlos y la fuente, **Open-Meteo**, con enlace a su web: sus condiciones de uso (licencia CC BY 4.0) piden citarla.
+
+**Colocación en el ordenador:** reparte las tarjetas en una cuadrícula de 5 columnas (`lg:grid-cols-5`): el índice ocupa 2 y las condiciones 3 en la misma fila; la marea y la previsión, las 5. Para eso `FishingIndexCard`, `ConditionsPanel`, `TideCard` y `HourlyForecast` aceptan una prop opcional `className` que se pasa a su `Card` (por ejemplo `lg:col-span-2`). En el móvil y la tablet van una debajo de otra, en el mismo orden.
 
 La página de detalle solo lo pinta cuando la zona ya se ha cargado. Así, si la zona no existe, no se piden sus condiciones.
 

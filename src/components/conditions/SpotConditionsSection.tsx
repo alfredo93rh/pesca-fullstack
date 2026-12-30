@@ -42,11 +42,20 @@ export function SpotConditionsSection({ spotId }: SpotConditionsSectionProps) {
 
   return (
     <>
-      <FishingIndexCard index={conditions.fishingIndex} />
-      <ConditionsPanel conditions={conditions.current} />
-      {/* La marea solo aparece si Open-Meteo tiene datos del nivel del mar para la zona */}
-      {conditions.tide && <TideCard tide={conditions.tide} now={conditions.current.time} />}
-      <HourlyForecast hours={conditions.hourly} />
+      {/* En el móvil y la tablet las tarjetas van una debajo de otra (en este orden).
+          En el ordenador (lg:) se colocan en una cuadrícula de 5 columnas:
+            ┌ índice (2) ┬──── condiciones (3) ────┐
+            ├──────── marea (las 5 columnas) ──────┤
+            └── previsión por horas (las 5 columnas) ┘ */}
+      <div className="space-y-4 lg:grid lg:grid-cols-5 lg:gap-4 lg:space-y-0">
+        <FishingIndexCard index={conditions.fishingIndex} className="lg:col-span-2" />
+        <ConditionsPanel conditions={conditions.current} className="lg:col-span-3" />
+        {/* La marea solo aparece si Open-Meteo tiene datos del nivel del mar para la zona */}
+        {conditions.tide && (
+          <TideCard tide={conditions.tide} now={conditions.current.time} className="lg:col-span-5" />
+        )}
+        <HourlyForecast hours={conditions.hourly} className="lg:col-span-5" />
+      </div>
 
       {/* Cuándo se consultaron los datos, botón para actualizar y fuente (Open-Meteo pide citarla) */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">

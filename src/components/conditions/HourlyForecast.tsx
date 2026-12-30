@@ -20,6 +20,7 @@ const PRESSURE_TREND_24H = 3 // hPa: menos de esto en 24 h se considera estable
 
 interface HourlyForecastProps {
   hours: ConditionsSnapshot[] // La primera es la hora actual
+  className?: string
 }
 
 // Clase de color para un valor: ámbar si supera el umbral; si no, el color normal
@@ -34,7 +35,7 @@ function whenLabel(time: string, firstTime: string) {
 }
 
 // Previsión de las próximas 24 horas: resumen y lista que se desliza en horizontal
-export function HourlyForecast({ hours }: HourlyForecastProps) {
+export function HourlyForecast({ hours, className }: HourlyForecastProps) {
   const { windUnit } = usePreferences()
 
   // useMemo: el resumen recorre las 24 horas; solo se recalcula si cambian los datos
@@ -70,7 +71,7 @@ export function HourlyForecast({ hours }: HourlyForecastProps) {
     pressureDiff <= -PRESSURE_TREND_24H ? 'bajando' : pressureDiff >= PRESSURE_TREND_24H ? 'subiendo' : 'estable'
 
   return (
-    <Card title="Próximas 24 horas">
+    <Card title="Próximas 24 horas" className={className}>
       {/* Resumen */}
       <ul className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
         {summary.minWave !== null && summary.maxWave !== null && (
@@ -108,16 +109,18 @@ export function HourlyForecast({ hours }: HourlyForecastProps) {
         </p>
       )}
 
-      {/* Lista por horas. En el móvil se desliza con el dedo (overflow-x-auto) */}
-      <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-2">
-        <ol className="flex gap-2">
+      {/* Lista por horas. En el móvil y la tablet se desliza con el dedo (overflow-x-auto).
+          En el ordenador (lg:) hay sitio de sobra: se muestran las 24 horas en una cuadrícula
+          de 8 columnas (3 filas), sin tener que desplazarse */}
+      <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:overflow-visible lg:px-0">
+        <ol className="flex gap-2 lg:grid lg:grid-cols-8">
           {hours.map((hour, index) => {
             const nextDay = index > 0 && hour.time.slice(0, 10) !== hours[index - 1].time.slice(0, 10)
             return (
               <li
                 key={hour.time}
-                className={`w-24 shrink-0 rounded-xl bg-sky-50 p-3 text-center text-sm dark:bg-slate-700 ${
-                  nextDay ? 'ml-3' : ''
+                className={`w-24 shrink-0 rounded-xl bg-sky-50 p-3 text-center text-sm lg:w-auto dark:bg-slate-700 ${
+                  nextDay ? 'ml-3 lg:ml-0' : ''
                 }`}
               >
                 <p className="font-semibold text-slate-800 dark:text-slate-100">
@@ -150,7 +153,7 @@ export function HourlyForecast({ hours }: HourlyForecastProps) {
           })}
         </ol>
       </div>
-      <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">Desliza para ver más horas →</p>
+      <p className="mt-2 text-xs text-slate-400 lg:hidden dark:text-slate-500">Desliza para ver más horas →</p>
     </Card>
   )
 }

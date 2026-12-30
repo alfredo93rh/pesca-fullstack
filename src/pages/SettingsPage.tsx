@@ -59,7 +59,7 @@ export function SettingsPage() {
   const { windUnit, theme, setWindUnit, setTheme } = usePreferences()
 
   return (
-    <section className="space-y-4">
+    <section className="mx-auto max-w-2xl space-y-4">
       <h1 className="text-2xl font-bold text-sky-800 dark:text-sky-300">Ajustes</h1>
 
       <Card>

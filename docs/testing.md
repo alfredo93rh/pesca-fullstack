@@ -84,6 +84,8 @@ Revisé todas las páginas (Mis zonas, detalle, nueva zona, editar, ajustes y 40
 | Tablet | 768 px | Una tablet en vertical |
 | Ordenador | 1280 px | Un portátil |
 
+Tras el ajuste para el ordenador (apartado 6) añadí también 1024 px (el ancho a partir del cual cambia el diseño) y 1920 px (una pantalla grande).
+
 En cada página comprobé:
 - **Que no hay desplazamiento horizontal** (que nada se salga por los lados). Resultado: ninguna página se sale en ningún tamaño.
 - **El tamaño de todo lo que se pulsa** (botones, enlaces, campos), midiendo su altura. Resultado: había varios elementos demasiado pequeños para el dedo (ver bugs 1 y 2).
@@ -112,13 +114,34 @@ Con las herramientas de desarrollo (F12 → Consola) abiertas durante el recorri
 | 7 | Las alturas de la marea no coincidían con las tablas oficiales | Prueba con datos reales (1.1) | Se muestra cuánto sube o baja el agua en lugar de la altura |
 | 8 | El mensaje de ruta no encontrada (404) incluía los parámetros de la dirección | Comprobaciones en producción | Solo se muestra la ruta ([deployment.md](deployment.md)) |
 | 9 | La API habría fallado en Vercel (`ERR_MODULE_NOT_FOUND`) por las importaciones sin `.js` | Antes de desplegar | Importaciones con `.js` en el backend ([deployment.md](deployment.md)) |
+| 10 | En el ordenador la app se veía demasiado pequeña: todo en una columna de 768 px con mucho espacio vacío a los lados | Revisión del resultado en el ordenador | Diseño más ancho a partir de 1024 px (apartado 6) |
 
-## 6. Cómo repetir las pruebas
+## 6. Ajuste del diseño para ordenador (30/12/2026)
+
+**Por qué:** al revisar el resultado en el ordenador, la app se veía demasiado pequeña: todo en una columna estrecha y, en el detalle, solo 7 horas de previsión a la vista. Lo decidí sobre la marcha al comprobar los resultados; el cambio está explicado en [design.md](design.md#25-cambio-tras-revisar-el-resultado-en-el-ordenador-30122026).
+
+**Qué comprobé después del cambio:**
+
+| Prueba | Resultado |
+|---|---|
+| Ninguna página se sale por los lados a 360, 768, 1024, 1280 y 1920 px | Correcto (30 combinaciones de página y ancho) |
+| Todo lo pulsable sigue midiendo 44 px o más | Correcto (salvo el enlace a Open-Meteo dentro del texto) |
+| El móvil y la tablet se ven igual que antes, con las tarjetas del detalle en el mismo orden | Correcto |
+| Detalle a 1280 px: índice y condiciones lado a lado, marea a todo el ancho, 24 horas de previsión a la vista sin scroll | Correcto |
+| Detalle a 1920 px en tema oscuro | Correcto: el contenido queda centrado a 1152 px |
+| Mis zonas en 3 columnas con tarjetas de la misma altura | Correcto |
+| Formulario y Ajustes centrados a 672 px | Correcto |
+| Repetir las 22 pruebas funcionales del apartado 2 | Todas correctas |
+| Consola | Sin errores |
+
+**Un ajuste durante la prueba:** en el primer intento, la tarjeta de condiciones ocupaba dos filas a la derecha del índice y de la marea, y quedaba un hueco blanco grande dentro de ella. Lo cambié para que el índice y las condiciones compartan fila y la marea vaya a todo el ancho.
+
+## 7. Cómo repetir las pruebas
 
 Para comprobar la app después de un cambio:
 
 1. `npm run build` y `npm run lint` sin errores.
 2. `npm run dev` y repetir la tabla del apartado 2 en el navegador.
 3. F12 → **Consola**: sin errores en rojo.
-4. F12 → modo dispositivo (`Ctrl + Shift + M`): revisar las páginas a 360 px, 768 px y 1280 px, en tema claro y oscuro.
+4. F12 → modo dispositivo (`Ctrl + Shift + M`): revisar las páginas a 360 px, 768 px, 1024 px, 1280 px y 1920 px, en tema claro y oscuro.
 5. Tras el `git push`, abrir https://pesca-fullstack.vercel.app en el móvil.

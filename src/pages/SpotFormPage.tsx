@@ -50,7 +50,7 @@ function CreateSpot() {
   const { submitting, serverError, handleSubmit } = useSaveSpot(api.createSpot, 'Zona creada correctamente.')
 
   return (
-    <section className="space-y-4">
+    <section className="mx-auto max-w-2xl space-y-4">
       <div>
         <BackLink to="/" label="Mis zonas" />
         <h1 className="mt-2 text-2xl font-bold text-sky-800 dark:text-sky-300">Nueva zona</h1>
@@ -80,7 +80,7 @@ function EditSpot({ id }: { id: string }) {
 
   if (error || !spot) {
     return (
-      <section className="space-y-4">
+      <section className="mx-auto max-w-2xl space-y-4">
         <ErrorMessage message={error ?? 'No se ha encontrado la zona.'} />
         <Link to="/" className={buttonClasses('secondary')}>
           Volver a mis zonas
@@ -98,7 +98,7 @@ function EditSpot({ id }: { id: string }) {
   }
 
   return (
-    <section className="space-y-4">
+    <section className="mx-auto max-w-2xl space-y-4">
       <div>
         <BackLink to={`/spots/${id}`} label={spot.name} />
         <h1 className="mt-2 text-2xl font-bold text-sky-800 dark:text-sky-300">Editar zona</h1>

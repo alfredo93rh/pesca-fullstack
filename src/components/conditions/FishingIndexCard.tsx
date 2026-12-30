@@ -4,12 +4,13 @@ import { FishingIndexBadge } from './FishingIndexBadge'
 
 interface FishingIndexCardProps {
   index: FishingIndex
+  className?: string // Clases extra, por ejemplo para colocarla en la cuadrícula del detalle
 }
 
 // Índice de pesca completo: valoración, avisos destacados y motivos
-export function FishingIndexCard({ index }: FishingIndexCardProps) {
+export function FishingIndexCard({ index, className }: FishingIndexCardProps) {
   return (
-    <Card>
+    <Card className={className}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Índice de pesca</h2>
         <FishingIndexBadge level={index.level} />

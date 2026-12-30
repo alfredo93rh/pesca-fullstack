@@ -6,6 +6,7 @@ import { Card } from '../ui/Card'
 
 interface ConditionsPanelProps {
   conditions: CurrentConditions
+  className?: string
 }
 
 // Un dato del panel: etiqueta, valor principal y detalle opcional
@@ -20,13 +21,13 @@ function Item({ label, value, detail }: { label: string; value: string; detail?:
 }
 
 // Panel con las condiciones actuales de una zona
-export function ConditionsPanel({ conditions }: ConditionsPanelProps) {
+export function ConditionsPanel({ conditions, className }: ConditionsPanelProps) {
   const { marine } = conditions
   // Unidad del viento elegida en los Ajustes (se lee del Context de preferencias)
   const { windUnit } = usePreferences()
 
   return (
-    <Card title="Condiciones ahora">
+    <Card title="Condiciones ahora" className={className}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {marine && (
           <>

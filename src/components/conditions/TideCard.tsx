@@ -12,6 +12,7 @@ const STATE_LABELS: Record<TideState, string> = {
 interface TideCardProps {
   tide: TideInfo
   now: string // Hora actual de la zona, para saber si un evento es hoy o mañana
+  className?: string
 }
 
 // "15:40" si es hoy; "mañana 03:25" si es otro día
@@ -20,9 +21,9 @@ function eventTime(time: string, now: string) {
 }
 
 // Estado de la marea y próximas pleamares y bajamares
-export function TideCard({ tide, now }: TideCardProps) {
+export function TideCard({ tide, now, className }: TideCardProps) {
   return (
-    <Card title="Marea">
+    <Card title="Marea" className={className}>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-xl font-semibold text-slate-800 dark:text-slate-100">{STATE_LABELS[tide.state]}</p>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -38,7 +39,7 @@ export function TideCard({ tide, now }: TideCardProps) {
       )}
 
       {tide.events.length > 0 && (
-        <ul className="mt-4 grid grid-cols-2 gap-2">
+        <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {tide.events.map((event) => (
             <li key={event.time} className="rounded-xl bg-sky-50 p-3 dark:bg-slate-700">
               <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{event.type}</p>

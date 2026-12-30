@@ -25,7 +25,7 @@ export function Layout() {
     <div className="min-h-screen bg-sky-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
       {/* Cabecera */}
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-700 dark:bg-slate-800/90">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-1">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-1 lg:max-w-6xl">
           <Link to="/" className="inline-flex min-h-11 items-center text-lg font-bold text-sky-800 dark:text-sky-300">
             pesca-fullstack
           </Link>
@@ -56,7 +56,7 @@ export function Layout() {
       </header>
 
       {/* Contenido de la página actual. El padding inferior deja hueco a la barra del móvil */}
-      <main className="mx-auto max-w-3xl px-4 py-6 pb-24 md:pb-6">
+      <main className="mx-auto max-w-3xl px-4 py-6 pb-24 md:pb-6 lg:max-w-6xl">
         <Outlet />
       </main>
 

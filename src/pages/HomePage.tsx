@@ -46,7 +46,7 @@ export function HomePage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar zona…"
               aria-label="Buscar zona por nombre"
-              className={`${inputClasses} mt-6`}
+              className={`${inputClasses} mt-6 lg:max-w-xl`}
             />
           )}
           <div className="mt-4">
