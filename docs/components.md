@@ -24,6 +24,7 @@ src/components/
     ├── ConditionsPanel.tsx
     ├── FishingIndexBadge.tsx
     ├── FishingIndexCard.tsx
+    ├── HourlyForecast.tsx
     └── SpotConditionsSection.tsx
 ```
 
@@ -223,6 +224,20 @@ Detalles:
 - Los datos de mar (`marine`) solo se muestran si existen. Está preparado para la pesca de interior, donde no habrá olas.
 - Los números se muestran con coma decimal (formato español) y las direcciones en puntos cardinales (N, NE, E…), con las funciones de `src/utils/format.ts`.
 
+### HourlyForecast
+
+Previsión de las **próximas 24 horas** (la primera es "Ahora"):
+
+1. **Resumen**: olas mínimas y máximas, viento y rachas máximos, evolución de la **presión** (de cuánto a cuánto y si va bajando, subiendo o estable) y horas con lluvia. Si en algún momento la presión baja más de 3 hPa en 3 horas, lo indica ("bajada rápida mañana a las 05:00, posible cambio de tiempo"), con el mismo criterio que usa el backend para la presión actual. Se calcula con `useMemo`, porque recorre las 24 horas y solo debe repetirse si cambian los datos.
+2. **Aviso** en ámbar si en algún momento las condiciones pasan a ser malas (olas de 2 m o más, viento de más de 35 km/h o rachas de más de 50 km/h), con la hora en que empieza: "las condiciones empeoran mañana a las 02:00".
+3. **Lista por horas** que en el móvil se desliza con el dedo (`overflow-x-auto`). Cada hora muestra olas, viento, rachas, presión y lluvia, y los valores que superan esos límites salen en color ámbar. Cuando cambia el día aparece "Mañana".
+
+| Prop | Tipo |
+|---|---|
+| `hours` | `ConditionsSnapshot[]` |
+
+El viento se muestra en la unidad elegida en Ajustes. Los límites son los mismos que usa el índice de pesca en el backend para "mala"; están copiados en el componente con un comentario, así que si se cambian en un lado hay que cambiarlos en el otro.
+
 ### SpotConditionsSection
 
 Es el único componente de esta carpeta que **pide datos a la API**: usa el custom hook `useSpotConditions` y muestra los tres estados de red:
@@ -232,11 +247,13 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 | Cargando | `Loader` "Consultando las condiciones…" |
 | Error | `ErrorMessage` con el botón **Reintentar** |
 | La ubicación no está en la costa (`NO_MARINE_DATA`) | Aviso y botón **Corregir la ubicación**, sin Reintentar (daría el mismo resultado) |
-| Datos | `FishingIndexCard` + `ConditionsPanel` |
+| Datos | `FishingIndexCard` + `ConditionsPanel` + `HourlyForecast` |
 
 | Prop | Tipo |
 |---|---|
 | `spotId` | `string` |
+
+Debajo de los datos muestra la **hora de la consulta** ("Actualizado a las 13:15"), un botón **Actualizar** que vuelve a pedirlos y la fuente, **Open-Meteo**, con enlace a su web: sus condiciones de uso (licencia CC BY 4.0) piden citarla.
 
 La página de detalle solo lo pinta cuando la zona ya se ha cargado. Así, si la zona no existe, no se piden sus condiciones.
 
@@ -275,4 +292,4 @@ Todos los componentes tienen clases `dark:` de Tailwind (por ejemplo `bg-white d
 
 ## 10. Pendiente
 
-- **Previsión por horas** y avisos de seguridad en el detalle (tarjeta "Detalle de zona").
+- Mostrar el estado de la **marea** en el detalle (tarjeta "Mareas").

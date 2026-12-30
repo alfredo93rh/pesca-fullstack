@@ -14,7 +14,6 @@ import { SPOT_TYPE_LABELS } from '../utils/labels'
 
 // Página de detalle de una zona: /spots/:id
 // useParams() lee el ":id" de la URL. Por ejemplo, en /spots/abc123 devuelve { id: 'abc123' }.
-// Pendiente (tarjeta "Detalle de zona"): previsión por horas y avisos de seguridad.
 export function SpotDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
@@ -79,7 +78,7 @@ export function SpotDetailPage() {
         </p>
       )}
 
-      {/* Condiciones actuales e índice de pesca (carga, error con reintentar y datos) */}
+      {/* Índice de pesca, condiciones actuales y previsión por horas (carga, error con reintentar y datos) */}
       <SpotConditionsSection spotId={spot.id} />
 
       <div className="flex flex-col gap-2 sm:flex-row">

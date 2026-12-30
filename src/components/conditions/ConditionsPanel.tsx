@@ -35,7 +35,7 @@ export function ConditionsPanel({ conditions }: ConditionsPanelProps) {
               value={`${formatNumber(marine.waveHeight, 2)} m`}
               detail={`Periodo ${formatNumber(marine.wavePeriod)} s · ${degreesToCompass(marine.waveDirection)}`}
             />
-            <Item label="Agua" value={`${formatNumber(marine.seaTemperature)} °C`} />
+            <Item label="Temperatura del agua" value={`${formatNumber(marine.seaTemperature)} °C`} />
           </>
         )}
         <Item
@@ -50,7 +50,7 @@ export function ConditionsPanel({ conditions }: ConditionsPanelProps) {
           detail={`${PRESSURE_TREND_LABELS[conditions.pressureTrend]} (${formatNumber(conditions.pressureChange3h)} en 3 h)`}
         />
         <Item
-          label="Aire"
+          label="Temperatura"
           value={`${formatNumber(conditions.airTemperature)} °C`}
           detail={conditions.precipitation > 0 ? `Lluvia ${formatNumber(conditions.precipitation)} mm` : 'Sin lluvia'}
         />

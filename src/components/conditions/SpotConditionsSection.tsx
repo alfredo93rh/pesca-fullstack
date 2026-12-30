@@ -5,9 +5,15 @@ import { ErrorMessage } from '../ui/ErrorMessage'
 import { Loader } from '../ui/Loader'
 import { ConditionsPanel } from './ConditionsPanel'
 import { FishingIndexCard } from './FishingIndexCard'
+import { HourlyForecast } from './HourlyForecast'
 
 interface SpotConditionsSectionProps {
   spotId: string
+}
+
+// Hora local del dispositivo a partir de una fecha ISO: "2026-12-30T12:05:00Z" → "13:05"
+function formatUpdatedAt(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 }
 
 // Bloque de condiciones de una zona. Pide los datos a la API y muestra
@@ -37,6 +43,29 @@ export function SpotConditionsSection({ spotId }: SpotConditionsSectionProps) {
     <>
       <FishingIndexCard index={conditions.fishingIndex} />
       <ConditionsPanel conditions={conditions.current} />
+      <HourlyForecast hours={conditions.hourly} />
+
+      {/* Cuándo se consultaron los datos, botón para actualizar y fuente (Open-Meteo pide citarla) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <p>
+          Actualizado a las {formatUpdatedAt(conditions.generatedAt)} · Datos de{' '}
+          <a
+            href="https://open-meteo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
+            Open-Meteo
+          </a>
+        </p>
+        <button
+          type="button"
+          onClick={retry}
+          className="rounded-lg px-3 py-2 font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-slate-700"
+        >
+          Actualizar
+        </button>
+      </div>
     </>
   )
 }
