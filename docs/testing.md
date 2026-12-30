@@ -60,6 +60,10 @@ Recorrido completo por la app, en este orden (30/12/2026):
 | 9 | Cambiar el nombre y vaciar las notas | "Cambios guardados.", nombre nuevo y sin notas | Correcto |
 | 10 | Recargar la página en `/spots/:id` | Se vuelve a ver la zona (no da 404) | Correcto |
 | 11 | "Actualizado a las…" salía en la hora del navegador, mientras que la previsión y la marea van en la hora de la zona de pesca. En un navegador con otra zona horaria no coincidían (por ejemplo, 19:58 con la previsión empezando a las 21:00) | Al preparar la memoria, con un navegador en hora UTC | La hora se muestra en la zona horaria de la zona (`timezone` de la respuesta de la API). Comprobado con el navegador en UTC, Madrid y Nueva York: siempre la hora de la zona |
+| 12 | Al pasar el ratón por "← Mis zonas" se subrayaba también la flecha | Revisión mía en el ordenador (30/12/2026) | Solo se subraya el texto (`group-hover:underline` en el texto) |
+| 13 | En tema claro, "Actualizar" y "Editar zona" no cambiaban al pasar el ratón | "Actualizar", revisión mía; "Editar zona", revisión automática de todos los botones | El fondo al pasar el ratón era `sky-50`, el mismo color que el fondo de la página. Ahora es `sky-100` |
+| 14 | Los botones no mostraban la "manita" al pasar el ratón (Borrar zona, Actualizar, botón de tema, botones del modal y del formulario) | Revisión mía (Borrar zona) y revisión automática (el resto) | Tailwind 4 deja los `<button>` con el cursor normal. Se añadió `cursor-pointer` a todos los botones |
+| 15 | "Borrar zona" casi no cambiaba de color al pasar el ratón | Revisión mía, en los dos temas | Pasa de `red-600` a `red-800`, mucho más oscuro |
 | 11 | **Borrar zona** y pulsar Escape | El modal se cierra sin borrar | Correcto |
 | 12 | Borrar zona y confirmar | Vuelve a Mis zonas y la zona ya no está | Correcto |
 | 13 | Abrir la dirección de la zona borrada | "No existe ninguna zona con id…" y botón para volver | Correcto |
@@ -193,4 +197,17 @@ Después de añadir la especificación OpenAPI y Swagger UI ([api.md](api.md#doc
 Los casos de error de la prueba 2: zona inexistente (`404`), crear sin nombre y con JSON mal formado (`400`), modificar sin campos (`400`), borrar dos veces (`404`), zona de interior (`400` `NO_MARINE_DATA`) y Open-Meteo caído (`502`).
 
 Las pruebas 1 a 3 usan herramientas instaladas solo para probar, fuera del proyecto. Si se cambia la API, conviene repetirlas para que la especificación no se quede desfasada.
+
+## 10. Revisión de los botones al pasar el ratón (30/12/2026)
+
+Después de los bugs 12 a 15, que vi yo al usar la app en el ordenador, revisé de forma automática **todo lo que se puede pulsar** (enlaces, botones, desplegables y opciones de Ajustes) en las 6 páginas y en los dos temas:
+
+| Comprobación | Resultado |
+|---|---|
+| Al pasar el ratón sale la "manita" (`cursor: pointer`) | Correcto en todos, salvo los botones desactivados, que muestran el cursor de prohibido |
+| Al pasar el ratón cambia algo (fondo, color o subrayado) | Correcto. Solo no cambian a propósito: el nombre de la app, el enlace de la página en la que estás, la opción ya elegida en Ajustes y la ayuda desplegable del formulario. Las tarjetas de las zonas cambian de sombra |
+| Las 15 pruebas de la carga diferida (apartado 8), que recorren la app entera | Correctas |
+| `npm run build` y `npm run lint` | Sin errores |
+
+**Por qué los `<button>` no tenían la manita:** en Tailwind 3 todos los botones la tenían por defecto, pero Tailwind 4 lo cambió para seguir lo que hace el navegador: la manita es para los enlaces y los botones llevan el cursor normal. Por eso "Editar zona", que es un enlace con aspecto de botón, sí la tenía, y "Borrar zona", que es un `<button>`, no. Como en esta app el usuario espera la manita en todo lo que se pulsa, se añadió `cursor-pointer` a los estilos comunes de los botones (`buttonStyles.ts`) y a los dos botones que no los usan (Actualizar y el de tema).
 
