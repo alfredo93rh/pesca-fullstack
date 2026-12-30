@@ -121,7 +121,7 @@ El despliegue tardó unos **20 segundos**, sin errores.
 | Abrir directamente `/spots/:id` (o recargar la página) | `200`: devuelve `index.html` y React Router muestra la zona (la regla SPA de `vercel.json` funciona) |
 | Región de la función | `cdg1` (París), según la cabecera `x-vercel-id` de la respuesta |
 | Errores en los registros de Vercel | Ninguno |
-| Desde el móvil | Pendiente |
+| Desde el móvil (Android) | Correcto: navegación inferior, lista por horas deslizable, ubicación por GPS, tema oscuro y nudos guardados al volver a abrir. Detalles en [testing.md](testing.md#12-la-app-desplegada-desde-el-móvil-30122026) |
 
 **Mejora tras la prueba:** el mensaje del 404 mostraba también los parámetros de la dirección (lo que va detrás de `?`). Lo cambié para que muestre solo la ruta, porque los parámetros pueden llevar datos que no hace falta devolver.
 
