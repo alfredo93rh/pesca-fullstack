@@ -95,7 +95,17 @@ A partir del diario de capturas, ver en qué condiciones, con qué cebos y en qu
 - Nuevas especies y cebos de agua dulce en el catálogo.
 - **Pendiente de investigar (spike):** si existen fuentes gratuitas con datos de caudal y nivel de ríos y embalses. Si no las hay, la pesca de interior funcionará igualmente sin esos datos.
 
-### 7.6 Otras mejoras
+### 7.6 Buscar la zona por su nombre
+
+Al crear una zona, escribir el nombre del sitio ("Altafulla", "playa de Altafulla") y elegirlo de una lista de sugerencias que aparece mientras se escribe, sin coordenadas ni Google Maps.
+
+- **Por qué basta con el nombre:** los modelos meteorológicos trabajan con cuadrículas de varios kilómetros, así que dentro de una misma playa los datos son prácticamente iguales en un extremo y en el otro. No hace falta un punto exacto.
+- **Zonas ya definidas:** un catálogo de playas y zonas de pesca con su nombre, municipio, provincia y una ubicación de referencia. Se podría crear a partir de datos abiertos (la Guía de Playas del Ministerio o los datos de OpenStreetMap) y guardarlo en la base de datos del proyecto 6, para que el buscador funcione sin depender de servicios externos.
+- **Para sitios que no estén en el catálogo** (un pueblo, un puerto), usar un servicio de búsqueda de lugares: el de Open-Meteo, que es gratuito y sin clave, encuentra pueblos y ciudades; para playas concretas haría falta uno con datos de OpenStreetMap, respetando sus condiciones de uso.
+- **Con usuarios:** las zonas que crea una persona podrían quedar disponibles para los demás (zonas públicas), y el catálogo iría creciendo con el uso.
+- Las formas actuales (ubicación del móvil y pegar desde Google Maps) se mantendrían para los puntos que no tengan nombre, como una roca concreta.
+
+### 7.7 Otras mejoras
 
 - Avisos informativos sobre normativa (vedas, tallas mínimas, licencias), indicando siempre que hay que consultar la normativa oficial.
 - Añadir AEMET como fuente adicional de datos para España.
@@ -115,4 +125,4 @@ A partir del diario de capturas, ver en qué condiciones, con qué cebos y en qu
 
 - **Repositorio:** [github.com/alfredo93rh/pesca-fullstack](https://github.com/alfredo93rh/pesca-fullstack)
 - **Tablero de Trello:** [pesca-fullstack · Fase 5](https://trello.com/b/vJTkzRSy/pesca-fullstack-fase-5)
-- **Aplicación desplegada:** pendiente
+- **Aplicación desplegada:** [pesca-fullstack.vercel.app](https://pesca-fullstack.vercel.app)
