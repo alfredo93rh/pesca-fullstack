@@ -18,6 +18,7 @@ src/components/
 │   └── Modal.tsx
 ├── spots/        Componentes de las zonas de pesca
 │   ├── SpotCard.tsx
+│   ├── SpotForm.tsx
 │   └── SpotList.tsx
 └── conditions/   Componentes de las condiciones y el índice de pesca
     ├── ConditionsPanel.tsx
@@ -171,6 +172,21 @@ Lista de zonas: pinta una `SpotCard` por zona. En el móvil va en una columna y 
 
 Se usa en la página de inicio con dos mensajes distintos: "Todavía no tienes zonas…" si no hay ninguna, o "Ninguna zona coincide con la búsqueda" si el buscador no encuentra nada.
 
+### SpotForm
+
+Formulario controlado para crear o editar una zona: nombre, tipo de sitio, ubicación (botón de GPS o pegar desde Google Maps, con ayuda y enlace "Comprobar en el mapa") y notas. Valida los campos y muestra los errores. Se explica en detalle en `docs/forms.md`.
+
+| Prop | Tipo | Para qué |
+|---|---|---|
+| `initialValues` | `SpotFormValues` (opcional) | Datos de la zona al editar; vacío al crear |
+| `submitLabel` | `string` | Texto del botón ("Crear zona" o "Guardar cambios") |
+| `submitting` | `boolean` | Desactiva los botones mientras se guarda |
+| `serverError` | `string \| null` | Error de la API al guardar |
+| `onSubmit` | `(data: CreateSpotInput) => void` | Recibe los datos ya validados y listos para la API |
+| `onCancel` | `() => void` | Qué hacer al cancelar |
+
+El formulario no llama a la API: entrega los datos a la página, que decide si crea o edita. Así el mismo componente sirve para las dos cosas.
+
 ## 6. Componentes de condiciones (`conditions/`)
 
 ### FishingIndexBadge
@@ -202,6 +218,7 @@ Cuadrícula con las condiciones actuales: olas (altura, periodo y dirección), t
 | `conditions` | `CurrentConditions` |
 
 Detalles:
+- El viento se muestra en **km/h o nudos** según la preferencia de Ajustes (lo lee del Context, ver `docs/context.md`).
 - Viento constante y rachas van en **dos casillas separadas**, y las rachas llevan el texto "Momentos puntuales". Así el usuario no confunde una cosa con la otra.
 - Los datos de mar (`marine`) solo se muestran si existen. Está preparado para la pesca de interior, donde no habrá olas.
 - Los números se muestran con coma decimal (formato español) y las direcciones en puntos cardinales (N, NE, E…), con las funciones de `src/utils/format.ts`.
@@ -214,6 +231,7 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 |---|---|
 | Cargando | `Loader` "Consultando las condiciones…" |
 | Error | `ErrorMessage` con el botón **Reintentar** |
+| La ubicación no está en la costa (`NO_MARINE_DATA`) | Aviso y botón **Corregir la ubicación**, sin Reintentar (daría el mismo resultado) |
 | Datos | `FishingIndexCard` + `ConditionsPanel` |
 
 | Prop | Tipo |
@@ -228,28 +246,33 @@ No son componentes, pero los componentes las usan para mostrar los datos:
 
 | Archivo | Qué contiene |
 |---|---|
+| `location.ts` | Interpreta la ubicación pegada (coordenadas, grados y minutos, enlaces de Google Maps) y crea el enlace al mapa |
+| `spotValidation.ts` | Reglas de validación del formulario de zonas |
 | `labels.ts` | Textos para el usuario a partir de los valores de la API (`espigon` → "Espigón", `buena` → "Buena", `baja` → "bajando") |
-| `format.ts` | Números con coma decimal, grados a punto cardinal, velocidad del viento en km/h y hora de un texto ISO |
-| `errors.ts` | Convierte cualquier error en un mensaje para el usuario |
+| `format.ts` | Números con coma decimal, grados a punto cardinal, velocidad del viento en km/h o nudos y hora de un texto ISO |
+| `errors.ts` | Convierte cualquier error en un mensaje para el usuario y obtiene su código |
 
-Que los textos estén en un solo sitio facilita cambiarlos, y en el futuro traducir la app o elegir otras unidades (nudos para el viento) desde los Ajustes.
+Que los textos estén en un solo sitio facilita cambiarlos y, en el futuro, traducir la app.
 
 ## 8. Dónde se usa cada componente
 
 | Componente | Página de inicio | Detalle de zona | Formulario |
 |---|:---:|:---:|:---:|
 | Button | | ✓ | ✓ |
+| SpotForm | | | ✓ |
 | `buttonClasses` (enlaces) | ✓ | ✓ | |
 | Card | | ✓ | ✓ |
-| Loader | ✓ | ✓ | |
-| ErrorMessage | ✓ | ✓ | |
+| Loader | ✓ | ✓ | ✓ |
+| ErrorMessage | ✓ | ✓ | ✓ |
 | Modal | | ✓ | |
-| FormField / `inputClasses` | ✓ | | (próximamente) |
+| FormField / `inputClasses` | ✓ | | ✓ |
 | SpotList / SpotCard | ✓ | | |
 | SpotConditionsSection y los de condiciones | | ✓ | |
 
-## 9. Pendiente
+## 9. Tema oscuro
+
+Todos los componentes tienen clases `dark:` de Tailwind (por ejemplo `bg-white dark:bg-slate-800`), que se aplican cuando el usuario elige el tema oscuro en Ajustes. Se explica en `docs/context.md`.
+
+## 10. Pendiente
 
 - **Previsión por horas** y avisos de seguridad en el detalle (tarjeta "Detalle de zona").
-- Usar `FormField` en el formulario completo de zonas (tarjeta "Formulario de zona con ubicación").
-- Unidades elegibles (km/h o nudos) desde los Ajustes con Context (tarjeta "Context de preferencias").

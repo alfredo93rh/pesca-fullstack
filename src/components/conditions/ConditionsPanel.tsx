@@ -1,3 +1,4 @@
+import { usePreferences } from '../../hooks/usePreferences'
 import type { CurrentConditions } from '../../types'
 import { degreesToCompass, formatNumber, formatWindSpeed } from '../../utils/format'
 import { PRESSURE_TREND_LABELS } from '../../utils/labels'
@@ -10,10 +11,10 @@ interface ConditionsPanelProps {
 // Un dato del panel: etiqueta, valor principal y detalle opcional
 function Item({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="rounded-xl bg-sky-50 p-3">
-      <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-slate-800">{value}</p>
-      {detail && <p className="text-sm text-slate-500">{detail}</p>}
+    <div className="rounded-xl bg-sky-50 dark:bg-slate-700 p-3">
+      <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-1 text-xl font-semibold text-slate-800 dark:text-slate-100">{value}</p>
+      {detail && <p className="text-sm text-slate-500 dark:text-slate-400">{detail}</p>}
     </div>
   )
 }
@@ -21,6 +22,8 @@ function Item({ label, value, detail }: { label: string; value: string; detail?:
 // Panel con las condiciones actuales de una zona
 export function ConditionsPanel({ conditions }: ConditionsPanelProps) {
   const { marine } = conditions
+  // Unidad del viento elegida en los Ajustes (se lee del Context de preferencias)
+  const { windUnit } = usePreferences()
 
   return (
     <Card title="Condiciones ahora">
@@ -37,10 +40,10 @@ export function ConditionsPanel({ conditions }: ConditionsPanelProps) {
         )}
         <Item
           label="Viento constante"
-          value={formatWindSpeed(conditions.windSpeed)}
+          value={formatWindSpeed(conditions.windSpeed, windUnit)}
           detail={`Del ${degreesToCompass(conditions.windDirection)}`}
         />
-        <Item label="Rachas" value={formatWindSpeed(conditions.windGusts)} detail="Momentos puntuales" />
+        <Item label="Rachas" value={formatWindSpeed(conditions.windGusts, windUnit)} detail="Momentos puntuales" />
         <Item
           label="Presión"
           value={`${formatNumber(conditions.pressure, 0)} hPa`}

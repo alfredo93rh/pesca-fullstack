@@ -48,13 +48,13 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+        className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()} // Que un clic dentro no cierre el modal
       >
-        <h2 id="modal-title" className="text-lg font-bold text-slate-800">
+        <h2 id="modal-title" className="text-lg font-bold text-slate-800 dark:text-slate-100">
           {title}
         </h2>
-        <div className="mt-2 text-slate-600">{children}</div>
+        <div className="mt-2 text-slate-600 dark:text-slate-300">{children}</div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={onCancel} disabled={loading}>
             {cancelLabel}

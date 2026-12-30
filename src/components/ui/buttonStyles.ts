@@ -8,9 +8,9 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-sky-600 text-white hover:bg-sky-700',
-  secondary: 'border border-sky-600 text-sky-700 hover:bg-sky-50',
+  secondary: 'border border-sky-600 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700',
   danger: 'bg-red-600 text-white hover:bg-red-700',
-  ghost: 'text-slate-600 hover:bg-slate-100',
+  ghost: 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700',
 }
 
 export function buttonClasses(variant: ButtonVariant = 'primary', fullWidth = false): string {

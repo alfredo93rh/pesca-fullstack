@@ -120,6 +120,7 @@ const { data, loading, error, retry } = useApi(api.getSpots)
 | `data` | `T \| null` | Éxito: los datos (el tipo `T` depende de la función: `Spot[]`, `Spot`…) |
 | `loading` | `boolean` | La petición está en marcha |
 | `error` | `string \| null` | Mensaje de error para el usuario |
+| `errorCode` | `string \| null` | Código del error de la API (`NOT_FOUND`, `NO_MARINE_DATA`…), para tratar algunos errores de forma especial |
 | `retry` | `() => void` | Repite la petición |
 
 Es **genérico** (`useApi<T>`): el mismo hook vale para cualquier tipo de dato, y TypeScript sabe qué tipo tiene `data` en cada caso.
@@ -160,14 +161,24 @@ const { position, loading, error, requestPosition } = useGeolocation()
 | `position` | `{ latitude, longitude, accuracy }` o `null`. `accuracy` es el margen de error en metros |
 | `loading` | Buscando la ubicación |
 | `error` | Mensaje en español según el motivo: permiso denegado, GPS desactivado, tiempo agotado o navegador sin soporte |
-| `requestPosition()` | Pide la ubicación |
+| `requestPosition()` | Pide la ubicación y devuelve una promesa con las coordenadas (o `null` si falla), para poder usarlas directamente: `const coords = await requestPosition()` |
 
 Decisiones:
 - **No se pide al abrir la página**, solo al pulsar el botón. El navegador muestra un aviso de permiso y es mejor que salga cuando el usuario lo ha pedido.
 - `enableHighAccuracy: true` para usar el GPS en el móvil; `timeout: 10000` para no esperar más de 10 segundos; `maximumAge: 60000` para aprovechar una ubicación de hace menos de un minuto.
 - El navegador **solo permite la geolocalización en HTTPS o en `localhost`**. En Vercel la app irá con HTTPS, así que funcionará en el móvil.
 
-De momento se puede probar en la página "Nueva zona" con el botón **Usar mi ubicación actual**. En la tarjeta del formulario se usará para rellenar las coordenadas.
+Se usa en el formulario de zonas: el botón **Usar mi ubicación actual** rellena el campo de ubicación (ver `docs/forms.md`).
+
+### usePreferences
+
+Lee las preferencias del Context (unidad del viento y tema) desde cualquier componente:
+
+```tsx
+const { windUnit, theme, setWindUnit, setTheme } = usePreferences()
+```
+
+Por dentro usa `useContext` y avisa con un error si se usa fuera del `PreferencesProvider`. Se explica en `docs/context.md`.
 
 ## 6. Resumen
 
@@ -180,7 +191,5 @@ De momento se puede probar en la página "Nueva zona" con el botón **Usar mi ub
 | `useApi` | Base genérica de los tres estados de red |
 | `useSpots`, `useSpot`, `useSpotConditions` | Datos de cada endpoint |
 | `useGeolocation` | Ubicación del dispositivo |
+| `useContext` / `usePreferences` | Leer las preferencias globales (Context) |
 
-## 7. Pendiente
-
-- El Context de preferencias tendrá su propio hook (`usePreferences`) para leerlo desde cualquier componente (tarjeta "Context de preferencias").

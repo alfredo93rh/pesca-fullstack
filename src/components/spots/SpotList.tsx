@@ -9,7 +9,7 @@ interface SpotListProps {
 // Lista de zonas. Usa SpotCard para cada una (composición de componentes).
 export function SpotList({ spots, emptyMessage = 'No hay zonas todavía.' }: SpotListProps) {
   if (spots.length === 0) {
-    return <p className="py-8 text-center text-slate-500">{emptyMessage}</p>
+    return <p className="py-8 text-center text-slate-500 dark:text-slate-400">{emptyMessage}</p>
   }
 
   return (

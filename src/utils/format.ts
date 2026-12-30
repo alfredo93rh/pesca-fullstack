@@ -1,3 +1,5 @@
+import type { WindUnit } from '../context/PreferencesContext'
+
 // Funciones de ayuda para mostrar los datos con formato
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
@@ -13,9 +15,10 @@ export function formatNumber(value: number, decimals = 1): string {
   return value.toLocaleString('es-ES', { maximumFractionDigits: decimals })
 }
 
-// Velocidad del viento. De momento siempre en km/h; con el Context de preferencias
-// se podrá elegir nudos (1 nudo = 1,852 km/h)
-export function formatWindSpeed(kmh: number): string {
+// Velocidad del viento en la unidad elegida en los Ajustes.
+// La API siempre la da en km/h; los nudos se calculan aquí (1 nudo = 1,852 km/h).
+export function formatWindSpeed(kmh: number, unit: WindUnit = 'kmh'): string {
+  if (unit === 'kn') return `${formatNumber(kmh / 1.852, 0)} nudos`
   return `${formatNumber(kmh, 0)} km/h`
 }
 

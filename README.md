@@ -75,8 +75,10 @@ pesca-fullstack/
 - [Rutas y navegación](docs/routing.md)
 - [Componentes](docs/components.md)
 - [Hooks y custom hooks](docs/hooks.md)
+- [Context y estado global](docs/context.md)
+- [Formularios](docs/forms.md)
 
-El resto de documentos (`context.md`, `forms.md`, `testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
+El resto de documentos (`testing.md`, `deployment.md` y `retrospective.md`) se irán añadiendo a lo largo del proyecto.
 
 ## Autor
 

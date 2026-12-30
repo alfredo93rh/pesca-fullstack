@@ -11,15 +11,15 @@ export function SpotCard({ spot }: SpotCardProps) {
   return (
     <Link
       to={`/spots/${spot.id}`}
-      className="block rounded-2xl bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.99]"
+      className="block rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm transition hover:shadow-md active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-semibold text-slate-800">{spot.name}</h3>
-        <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100">{spot.name}</h3>
+        <span className="shrink-0 rounded-full bg-sky-100 dark:bg-sky-900 px-2 py-0.5 text-xs font-medium text-sky-800 dark:text-sky-300">
           {SPOT_TYPE_LABELS[spot.type]}
         </span>
       </div>
-      {spot.notes && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{spot.notes}</p>}
+      {spot.notes && <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{spot.notes}</p>}
     </Link>
   )
 }

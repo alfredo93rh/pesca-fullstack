@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { usePreferences } from '../../hooks/usePreferences'
 
 // Enlaces de navegación principales (se usan en la barra inferior y en la superior)
 const NAV_LINKS = [
@@ -9,29 +10,43 @@ const NAV_LINKS = [
 
 // Clases de un enlace según si es la página activa o no
 function navLinkClass({ isActive }: { isActive: boolean }) {
-  return isActive ? 'text-sky-700 font-semibold' : 'text-slate-500 hover:text-sky-700'
+  return isActive
+    ? 'text-sky-700 font-semibold dark:text-sky-300'
+    : 'text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300'
 }
 
 // Estructura común de todas las páginas: cabecera, contenido y navegación.
 // <Outlet /> es el hueco donde React Router pinta la página de la ruta actual.
 export function Layout() {
+  // Botón rápido para cambiar el tema (también se puede cambiar en Ajustes)
+  const { theme, setTheme } = usePreferences()
+
   return (
-    <div className="min-h-screen bg-sky-50 text-slate-800">
+    <div className="min-h-screen bg-sky-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
       {/* Cabecera */}
-      <header className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-700 dark:bg-slate-800/90">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link to="/" className="text-lg font-bold text-sky-800">
+          <Link to="/" className="text-lg font-bold text-sky-800 dark:text-sky-300">
             pesca-fullstack
           </Link>
 
-          {/* Navegación superior: solo en pantallas medianas o grandes (md:) */}
-          <nav className="hidden gap-6 md:flex" aria-label="Navegación principal">
-            {NAV_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end} className={navLinkClass}>
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="flex items-center gap-6">
+            {/* Navegación superior: solo en pantallas medianas o grandes (md:) */}
+            <nav className="hidden gap-6 md:flex" aria-label="Navegación principal">
+              {NAV_LINKS.map((link) => (
+                <NavLink key={link.to} to={link.to} end={link.end} className={navLinkClass}>
+                  {link.label}
+                </NavLink>
+              ))}
+            </nav>
+            <button
+              type="button"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              {theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -42,7 +57,7 @@ export function Layout() {
 
       {/* Navegación inferior: solo en móvil (se oculta a partir de md:) */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white md:hidden dark:border-slate-700 dark:bg-slate-800"
         aria-label="Navegación principal"
       >
         <ul className="grid grid-cols-3">

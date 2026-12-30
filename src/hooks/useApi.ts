@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getErrorMessage } from '../utils/errors'
+import { getErrorCode, getErrorMessage } from '../utils/errors'
 
 // Lo que devuelve el hook: los tres estados de red y una función para reintentar
 export interface ApiState<T> {
   data: T | null // Éxito: los datos de la API
   loading: boolean // Carga: la petición está en marcha
   error: string | null // Error: mensaje para el usuario
+  errorCode: string | null // Código del error de la API (por ejemplo 'NO_MARINE_DATA')
   retry: () => void // Repite la petición (botón "Reintentar")
 }
 
@@ -14,6 +15,7 @@ interface Result<T> {
   request: object
   data: T | null
   error: string | null
+  errorCode: string | null
 }
 
 // Custom hook genérico: ejecuta una función que pide datos a la API y gestiona
@@ -38,10 +40,10 @@ export function useApi<T>(fetcher: () => Promise<T>): ApiState<T> {
     request
       .fetcher()
       .then((data) => {
-        if (!ignore) setResult({ request, data, error: null })
+        if (!ignore) setResult({ request, data, error: null, errorCode: null })
       })
       .catch((err: unknown) => {
-        if (!ignore) setResult({ request, data: null, error: getErrorMessage(err) })
+        if (!ignore) setResult({ request, data: null, error: getErrorMessage(err), errorCode: getErrorCode(err) })
       })
 
     // Función de limpieza: React la ejecuta antes de la siguiente petición o al desmontar
@@ -59,6 +61,7 @@ export function useApi<T>(fetcher: () => Promise<T>): ApiState<T> {
     data: isCurrent ? result.data : null,
     loading: !isCurrent,
     error: isCurrent ? result.error : null,
+    errorCode: isCurrent ? result.errorCode : null,
     retry,
   }
 }

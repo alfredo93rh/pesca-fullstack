@@ -1,2 +1,28 @@
 /* Carga Tailwind CSS: con esta línea ya se pueden usar sus clases en todo el proyecto */
 @import "tailwindcss";
+
+/* Tema oscuro: las clases "dark:" se aplican cuando <html> tiene la clase "dark"
+   (la pone PreferencesProvider según la preferencia del usuario) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colores del tema oscuro: negro puro.
+   Los componentes usan la paleta "slate" de Tailwind (dark:bg-slate-800, dark:text-slate-300…).
+   En Tailwind 4 cada color es una variable CSS, así que aquí se cambian esas variables
+   SOLO en modo oscuro y todos los componentes cambian a la vez, sin tocarlos uno a uno.
+   Para probar otro color basta con cambiar estos valores. */
+.dark {
+  color-scheme: dark; /* Controles nativos del navegador (desplegables, barras de scroll) en oscuro */
+
+  /* Fondos */
+  --color-slate-900: #000000; /* Fondo de la página */
+  --color-slate-800: #121212; /* Tarjetas, cabecera, barra inferior y campos */
+  --color-slate-700: #1f1f1f; /* Recuadros dentro de las tarjetas y bordes de la cabecera */
+  --color-slate-600: #3a3a3a; /* Bordes de campos y botones */
+
+  /* Textos (grises neutros, sin tinte azul) */
+  --color-slate-100: #f2f2f2;
+  --color-slate-200: #e0e0e0;
+  --color-slate-300: #c8c8c8;
+  --color-slate-400: #a3a3a3;
+  --color-slate-500: #7a7a7a;
+}

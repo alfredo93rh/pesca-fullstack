@@ -29,30 +29,38 @@ export function useGeolocation() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const requestPosition = useCallback(() => {
+  // Devuelve una promesa con las coordenadas (o null si falla). Así quien la llama
+  // puede usar el resultado directamente, por ejemplo para rellenar un campo:
+  //   const coords = await requestPosition()
+  const requestPosition = useCallback((): Promise<Coordinates | null> => {
     if (!('geolocation' in navigator)) {
       setError('Tu navegador no permite obtener la ubicación.')
-      return
+      return Promise.resolve(null)
     }
 
     setLoading(true)
     setError(null)
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPosition({
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
-          accuracy: pos.coords.accuracy,
-        })
-        setLoading(false)
-      },
-      (err) => {
-        setError(geolocationErrorMessage(err))
-        setLoading(false)
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    )
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+          }
+          setPosition(coords)
+          setLoading(false)
+          resolve(coords)
+        },
+        (err) => {
+          setError(geolocationErrorMessage(err))
+          setLoading(false)
+          resolve(null)
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      )
+    })
   }, [])
 
   return { position, loading, error, requestPosition }

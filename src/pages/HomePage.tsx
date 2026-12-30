@@ -24,7 +24,7 @@ export function HomePage() {
   return (
     <section>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-sky-800">Mis zonas</h1>
+        <h1 className="text-2xl font-bold text-sky-800 dark:text-sky-300">Mis zonas</h1>
         <Link to="/spots/new" className={buttonClasses('primary')}>
           Nueva zona
         </Link>
