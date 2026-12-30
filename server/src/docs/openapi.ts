@@ -32,6 +32,18 @@ function errorResponse(description: string, code: string, message: string) {
   }
 }
 
+// Parámetro {id} de la URL. Se escribe completo en cada ruta en lugar de con $ref a
+// components.parameters: Swagger UI 5 no resuelve ese $ref cuando el parámetro va a nivel
+// de ruta en OpenAPI 3.1 y lo mostraba como "any". La especificación era válida igualmente.
+const spotIdParameter = {
+  name: 'id',
+  in: 'path',
+  required: true,
+  description: 'Identificador de la zona (UUID)',
+  schema: { type: 'string' },
+  example: 'a1b2c3d4-0001-4000-8000-000000000001',
+}
+
 const notFound = errorResponse('La zona no existe', 'NOT_FOUND', 'No existe ninguna zona con id no-existe')
 const validationError = errorResponse(
   'Datos no válidos o JSON mal formado (códigos VALIDATION_ERROR o INVALID_JSON)',
@@ -117,7 +129,7 @@ export const openApiDocument = {
       },
     },
     '/spots/{id}': {
-      parameters: [{ $ref: '#/components/parameters/SpotId' }],
+      parameters: [spotIdParameter],
       get: {
         tags: ['Zonas'],
         summary: 'Devuelve una zona',
@@ -165,7 +177,7 @@ export const openApiDocument = {
       },
     },
     '/spots/{id}/conditions': {
-      parameters: [{ $ref: '#/components/parameters/SpotId' }],
+      parameters: [spotIdParameter],
       get: {
         tags: ['Condiciones'],
         summary: 'Condiciones actuales, previsión de 24 horas, índice de pesca y marea',
@@ -194,16 +206,6 @@ export const openApiDocument = {
     },
   },
   components: {
-    parameters: {
-      SpotId: {
-        name: 'id',
-        in: 'path',
-        required: true,
-        description: 'Identificador de la zona (UUID)',
-        schema: { type: 'string' },
-        example: 'a1b2c3d4-0001-4000-8000-000000000001',
-      },
-    },
     schemas: {
       Health: {
         type: 'object',

@@ -184,6 +184,11 @@ Después de añadir la especificación OpenAPI y Swagger UI ([api.md](api.md#doc
 | 7 | Backend convertido a JavaScript y ejecutado con Node.js, como en Vercel | `/api/docs` y `/api/v1/openapi.json` responden `200` |
 | 8 | Las demás rutas de la API y la 404 de la API | Sin cambios |
 | 9 | `npm run build` y `npm run lint` | Sin errores |
+| 10 | Abrir `/api/docs` en producción (Vercel), con Swagger UI descargado de la CDN real | Correcto: el navegador acepta los archivos (el `integrity` coincide) y se ven los 7 endpoints |
+| 11 | En producción, desplegar `GET /spots/{id}/conditions` | **Fallo:** el parámetro `id` salía como "any" y no se podía escribir. Ver abajo |
+| 12 | Tras corregirlo, los 4 endpoints con `{id}` muestran el parámetro y Try it out en las condiciones de la Playa de la Concha | Correcto: `id` (path, obligatorio) y respuesta `200` |
+
+**El fallo de la prueba 11.** El parámetro `{id}` estaba definido una sola vez en `components.parameters` y se reutilizaba con `$ref` a nivel de ruta, que es válido en OpenAPI (el validador de la prueba 1 lo daba por bueno). Pero Swagger UI 5 no resuelve ese `$ref` cuando va a nivel de ruta con OpenAPI 3.1, y mostraba el parámetro como `any`, sin poder escribir el `id`. En las pruebas locales no se vio porque solo se probó `GET /spots`, que no tiene parámetros. Lo corregí escribiendo el parámetro completo en cada ruta, y desde entonces se prueban los 4 endpoints que lo usan.
 
 Los casos de error de la prueba 2: zona inexistente (`404`), crear sin nombre y con JSON mal formado (`400`), modificar sin campos (`400`), borrar dos veces (`404`), zona de interior (`400` `NO_MARINE_DATA`) y Open-Meteo caído (`502`).
 
