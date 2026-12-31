@@ -211,3 +211,16 @@ Después de los bugs 12 a 15, que vi yo al usar la app en el ordenador, revisé 
 
 **Por qué los `<button>` no tenían la manita:** en Tailwind 3 todos los botones la tenían por defecto, pero Tailwind 4 lo cambió para seguir lo que hace el navegador: la manita es para los enlaces y los botones llevan el cursor normal. Por eso "Editar zona", que es un enlace con aspecto de botón, sí la tenía, y "Borrar zona", que es un `<button>`, no. Como en esta app el usuario espera la manita en todo lo que se pulsa, se añadió `cursor-pointer` a los estilos comunes de los botones (`buttonStyles.ts`) y a los dos botones que no los usan (Actualizar y el de tema).
 
+## 11. Cabecera `X-Powered-By` (31/12/2026)
+
+Después de desactivar la cabecera ([api.md](api.md#cabeceras-de-seguridad)):
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Cabeceras de `GET /api/v1/health`, `GET /api/v1/spots`, una zona, sus condiciones, `/api/docs`, `/api/v1/openapi.json` y una ruta que no existe (`404`) | Ninguna lleva `X-Powered-By` |
+| 2 | Las mismas respuestas, con su código y su contenido | Sin cambios |
+| 3 | Backend convertido a JavaScript y ejecutado con Node.js, como en Vercel | Sin `X-Powered-By` |
+| 4 | `npm run build` y `npm run lint` | Sin errores |
+
+Para comprobarlo a mano: `curl -I https://pesca-fullstack.vercel.app/api/v1/health` muestra las cabeceras de la respuesta. Antes aparecía `x-powered-by: Express`; ahora no.
+

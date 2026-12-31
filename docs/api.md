@@ -11,6 +11,7 @@ API REST del backend (Express). Gestiona las zonas de pesca y devuelve las condi
 | **Formato** | JSON en peticiones y respuestas (`Content-Type: application/json`) |
 | **Versión** | `v1`, incluida en la URL |
 | **Autenticación** | No tiene (mejora futura: usuarios) |
+| **Cabecera `X-Powered-By`** | Desactivada: la API no dice que usa Express. Ver [Cabeceras de seguridad](#cabeceras-de-seguridad) |
 | **Documentación interactiva** | [`/api/docs`](https://pesca-fullstack.vercel.app/api/docs) (Swagger UI) y la especificación en [`/api/v1/openapi.json`](https://pesca-fullstack.vercel.app/api/v1/openapi.json). Ver [más abajo](#documentación-interactiva-con-swagger-bonus) |
 
 ### Resumen de endpoints
@@ -418,6 +419,22 @@ En local: http://localhost:3000/api/docs (o http://localhost:5173/api/docs, a tr
 - **Con `integrity` (SRI, *Subresource Integrity*).** Cargar código de otro servidor tiene un riesgo: si alguien modificara el archivo en la CDN, mi página ejecutaría ese código. Con el atributo `integrity`, el navegador calcula el hash del archivo descargado y, si no coincide con el que he puesto, **no lo ejecuta**. Los hashes se calcularon a partir del paquete oficial de npm.
 - **La especificación se escribe a mano.** Hay herramientas que la generan a partir del código, pero con 7 endpoints es más sencillo y se entiende mejor escrita directamente. El inconveniente es que **hay que mantenerla**: si cambia la API, hay que cambiar también `openapi.ts`. Para comprobar que coinciden, la probé contra las respuestas reales de la API (ver [testing.md](testing.md#9-documentación-de-la-api-con-swagger-bonus-30122026)).
 - **`servers: /api/v1`**, una dirección relativa: el botón Execute funciona igual en local que en producción, sin cambiar nada.
+
+## Cabeceras de seguridad
+
+> Mejora añadida después de la entrega (31/12/2026).
+
+Por defecto, Express añade a **todas** las respuestas la cabecera `X-Powered-By: Express`. No sirve para nada en el funcionamiento de la app, y le dice a cualquiera que mire las cabeceras (con F12, `curl -I` o una herramienta de escaneo) qué tecnología hay detrás del servidor.
+
+Se ha desactivado con una línea en `server/src/app.ts`:
+
+```ts
+app.disable('x-powered-by')
+```
+
+**Por qué:** es una recomendación de la propia guía de seguridad de Express y de OWASP. Ocultarla **no corrige ninguna vulnerabilidad**: si Express tuviera un fallo, seguiría ahí. Lo que hace es no regalar información. Un atacante que busca servidores con una versión vulnerable de Express tendría que averiguarlo por otros medios, en lugar de leerlo directamente en la respuesta. Es la idea de **reducir la información expuesta**, una medida más dentro de la defensa en profundidad, no un sustituto de mantener las dependencias actualizadas.
+
+**Lo que queda:** Vercel añade sus propias cabeceras (`server: Vercel`, `x-vercel-id`…), que forman parte de la plataforma y no se pueden quitar desde la app. Además, ya añade `Strict-Transport-Security`, que obliga al navegador a usar siempre HTTPS.
 
 ## Cómo probar la API
 

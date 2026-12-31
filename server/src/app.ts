@@ -8,6 +8,12 @@ import { spotsRouter } from './routes/spots.routes.js'
 // Está separada de index.ts para poder reutilizarla al desplegar en Vercel.
 export const app = express()
 
+// No anunciar qué servidor usamos. Express añade por defecto la cabecera
+// "X-Powered-By: Express" a todas las respuestas; quitarla no hace la API más segura
+// por sí sola, pero evita dar pistas gratis a quien busque fallos conocidos de Express
+// (ver docs/api.md, apartado "Cabeceras de seguridad").
+app.disable('x-powered-by')
+
 // Permite leer el cuerpo de las peticiones en formato JSON (req.body)
 app.use(express.json())
 
