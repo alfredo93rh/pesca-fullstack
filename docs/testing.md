@@ -261,6 +261,20 @@ Si una clave se sube por error, borrarla en un commit posterior no basta: sigue 
 | 1 | Cabeceras de la web, de la API y de `/api/docs` antes del cambio | Estaban `Strict-Transport-Security` y ninguna `X-Powered-By`. Faltaban `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` |
 | 2 | CORS | La API no envía `Access-Control-Allow-Origin`, así que otra web no puede leer sus respuestas desde el navegador. Los archivos estáticos sí envían `*` (lo pone Vercel por defecto), sin riesgo porque son públicos |
 | 3 | Cambio: `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy` en `vercel.json` ([api.md](api.md#cabeceras-de-seguridad)) | `vercel.json` válido; `npm run build` sin errores |
-| 4 | Cabeceras en producción después del despliegue | Pendiente de comprobar tras el push |
+| 4 | Cabeceras en producción después del despliegue: la web (`/`), una ruta de React (`/spots/...`), un archivo JavaScript de `assets/`, `GET /api/v1/spots`, `/api/docs` y una ruta de la API que no existe (`404`) | Todas llevan `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: strict-origin-when-cross-origin`. El JavaScript se sirve como `application/javascript`, así que `nosniff` no le afecta |
+| 5 | Uso normal en producción: lista de zonas, página de una zona (que se carga aparte, con lazy loading) y Swagger UI | Todo funciona igual que antes |
+
+### 12.4 Aviso de npm sobre los *install scripts*
+
+Al hacer `npm ci` con el `package-lock.json` nuevo, npm mostró este aviso:
+
+```
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+```
+
+Un *install script* es un pequeño programa que trae una librería y que se ejecuta solo al instalarla. Es una vía conocida de ataque a la **cadena de suministro**: si alguien compromete una librería, puede meter código malicioso ahí y se ejecutaría en el ordenador de todo el que la instale. Por eso las versiones recientes de npm no los ejecutan hasta que se aprueban.
+
+El script de `esbuild` (la herramienta que usa `tsx` para ejecutar el backend) solo comprueba su programa para el sistema operativo. **Se ha dejado sin aprobar**, porque no hace falta: después del aviso, `npm run dev` arrancó la API y la web sin problemas.
 
 **Riesgo:** bajo en todos los casos, porque la app no tiene usuarios ni datos sensibles. `Content-Security-Policy` y `Permissions-Policy` quedan para la auditoría completa.
