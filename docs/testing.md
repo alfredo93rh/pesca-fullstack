@@ -508,3 +508,17 @@ Con Playwright, simulando que el usuario está en Bilbao (Playwright puede dar u
 | 7 | **Quitar filtros** | La URL queda en `/?vista=mapa` y vuelven las 3 chinchetas |
 | 8 | Móvil (390 px) y tablet (768 px), claro y oscuro | Sin desbordamiento horizontal. **Ajustes:** en el ordenador el desplegable cortaba "Más cerca de mí" (se le dio un ancho mínimo) y en el móvil los botones Lista y Mapa ocupan ahora todo el ancho |
 | 9 | Consola del navegador | Sin errores |
+
+## 18. Comprobación en producción de los bonus (31/12/2026)
+
+Después del `git push` (commit `0d9b119`), con el despliegue de Vercel ya listo:
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | GitHub tiene exactamente los mismos archivos que la versión probada | Sin diferencias |
+| 2 | `GET /api/v1/spots/...0002` | El Espigón de la Malvarrosa ya tiene la nota "Zona de ejemplo…" y las tres cabeceras de seguridad |
+| 3 | `GET /api/v1/openapi.json` | Incluye los esquemas nuevos `BestHours`, `BestHoursWindow` y `Daylight` |
+| 4 | Detalle de la Playa de la Concha con datos reales (olas de 4,2 m) | Mapa real de OpenStreetMap con la chincheta; "Mejores horas" dice que no hay buenas horas, porque el mar está mal todo el día: correcto |
+| 5 | Detalle del Espigón de la Malvarrosa (olas de 0,2 m) | Dos franjas buenas: 15:00 – 18:00 (atardecer y presión bajando) y mañana 07:00 – 10:00 (amanecer), con borde verde en la previsión |
+| 6 | Mis zonas en vista de mapa | Las 3 chinchetas sobre el mapa real, con el encuadre de toda la península; al tocar una sale su cartel con "Ver zona →" |
+| 7 | Formulario: escribir unas coordenadas y abrir el mapa | El mapa real se abre centrado en ellas, con la chincheta |
