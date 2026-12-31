@@ -6,6 +6,7 @@ En este documento recojo las pruebas que he hecho a la aplicación y los fallos 
 - **A mano**, en el navegador del ordenador (`npm run dev`) y en el móvil con la versión desplegada en Vercel.
 - **Con pruebas automáticas en el navegador**, preparadas con ayuda de la IA con Playwright (una herramienta que abre Chrome y hace clic, escribe y comprueba resultados como lo haría una persona). Sirvieron para repasar todas las páginas en varios tamaños de pantalla y simular fallos difíciles de provocar a mano, como que Open-Meteo no responda. Esos scripts no forman parte del proyecto.
 - **Comprobaciones automáticas** antes de cada subida: `npm run build` (comprueba los tipos de TypeScript y compila) y `npm run lint` (ESLint).
+- **Con tests automáticos propios** (desde el 31/12/2026): `npm test` ejecuta los tests de Vitest y React Testing Library que forman parte del proyecto. Están en el [apartado 13](#13-tests-automáticos-con-vitest-y-react-testing-library-bonus-31122026).
 
 ## 1. Pruebas con datos reales
 
@@ -64,6 +65,7 @@ Recorrido completo por la app, en este orden (30/12/2026):
 | 13 | En tema claro, "Actualizar" y "Editar zona" no cambiaban al pasar el ratón | "Actualizar", revisión mía; "Editar zona", revisión automática de todos los botones | El fondo al pasar el ratón era `sky-50`, el mismo color que el fondo de la página. Ahora es `sky-100` |
 | 14 | Los botones no mostraban la "manita" al pasar el ratón (Borrar zona, Actualizar, botón de tema, botones del modal y del formulario) | Revisión mía (Borrar zona) y revisión automática (el resto) | Tailwind 4 deja los `<button>` con el cursor normal. Se añadió `cursor-pointer` a todos los botones |
 | 15 | "Borrar zona" casi no cambiaba de color al pasar el ratón | Revisión mía, en los dos temas | Pasa de `red-600` a `red-800`, mucho más oscuro |
+| 16 | El Espigón de la Malvarrosa no decía que era una zona de ejemplo, a diferencia de las otras dos | Revisión mía de la lista (31/12/2026) | Se añadió la nota "Zona de ejemplo. En el Mediterráneo la marea apenas se nota." en `server/src/data/spots.seed.ts` |
 | 11 | **Borrar zona** y pulsar Escape | El modal se cierra sin borrar | Correcto |
 | 12 | Borrar zona y confirmar | Vuelve a Mis zonas y la zona ya no está | Correcto |
 | 13 | Abrir la dirección de la zona borrada | "No existe ninguna zona con id…" y botón para volver | Correcto |
@@ -145,7 +147,7 @@ Con las herramientas de desarrollo (F12 → Consola) abiertas durante el recorri
 
 Para comprobar la app después de un cambio:
 
-1. `npm run build` y `npm run lint` sin errores.
+1. `npm test`, `npm run build` y `npm run lint` sin errores (los tests automáticos están en el [apartado 13](#13-tests-automáticos-con-vitest-y-react-testing-library-bonus-31122026)).
 2. `npm run dev` y repetir la tabla del apartado 2 en el navegador.
 3. F12 → **Consola**: sin errores en rojo.
 4. F12 → modo dispositivo (`Ctrl + Shift + M`): revisar las páginas a 360 px, 768 px, 1024 px, 1280 px y 1920 px, en tema claro y oscuro.
@@ -278,3 +280,231 @@ Un *install script* es un pequeño programa que trae una librería y que se ejec
 El script de `esbuild` (la herramienta que usa `tsx` para ejecutar el backend) solo comprueba su programa para el sistema operativo. **Se ha dejado sin aprobar**, porque no hace falta: después del aviso, `npm run dev` arrancó la API y la web sin problemas.
 
 **Riesgo:** bajo en todos los casos, porque la app no tiene usuarios ni datos sensibles. `Content-Security-Policy` y `Permissions-Policy` quedan para la auditoría completa.
+
+## 13. Tests automáticos con Vitest y React Testing Library (bonus, 31/12/2026)
+
+Hasta ahora las pruebas eran a mano o con scripts de Playwright que no formaban parte del proyecto. Ahora el proyecto tiene **tests automáticos propios**: pequeños programas que usan la app y comprueban que hace lo que debe. Se ejecutan con un comando y tardan unos segundos:
+
+```bash
+npm test             # Ejecuta todos los tests una vez
+npm run test:watch   # Los repite cada vez que se guarda un archivo
+```
+
+### 13.1 Herramientas
+
+| Herramienta | Para qué sirve |
+|---|---|
+| **Vitest** | Ejecuta los tests y compara el resultado con lo esperado (`expect(...)`). Usa la misma configuración que Vite, así que entiende TypeScript y JSX sin configurar nada más |
+| **React Testing Library** | Pinta componentes de React y los usa como una persona: busca botones por su texto, escribe en los campos, pulsa… |
+| **user-event** | Simula lo que hace el usuario (clics, teclado) igual que en el navegador |
+| **jest-dom** | Añade comprobaciones para la interfaz: `toBeInTheDocument()`, `toBeDisabled()`, `toHaveValue()`… |
+| **jsdom** | Un navegador simulado dentro de Node, para pintar componentes sin abrir Chrome |
+| **supertest** | Hace peticiones HTTP a la app de Express sin arrancar el servidor ni abrir ningún puerto |
+| **Ajv** | Valida que las respuestas de la API cumplen los esquemas de la documentación OpenAPI |
+
+La configuración está en `vitest.config.ts`. Hay dos grupos de tests, porque frontend y backend se ejecutan en sitios distintos:
+
+- **web:** los archivos `src/**/*.test.ts(x)`, en jsdom.
+- **api:** los archivos `server/**/*.test.ts`, en Node, como en Vercel.
+
+Los tests están al lado del archivo que prueban (`SpotCard.tsx` → `SpotCard.test.tsx`), así es fácil encontrarlos. Lo que comparten varios tests está en `src/test/` y `server/src/test/`.
+
+### 13.2 Qué se prueba
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| `server/src/app.test.ts` | 26 | **La API completa por HTTP**: listar, ver, crear, modificar y borrar zonas con sus códigos (200, 201, 204, 400, 404, 502), el formato común de los errores, JSON mal formado, asignación masiva, un `id` con `../`, rutas que no existen, sin `X-Powered-By`, Swagger y que cada respuesta cumple su esquema de OpenAPI |
+| `server/src/validators/spot.validator.test.ts` | 24 | Cada regla de validación, campos que no son de la zona, cuerpos que no son objetos y textos de ataque guardados como texto normal |
+| `server/src/services/fishingIndex.service.test.ts` | 16 | El índice de pesca: los umbrales de viento y olas, las rachas, la presión y los avisos |
+| `server/src/services/tide.service.test.ts` | 8 | La marea: pleamares y bajamares, la hora entre dos horas en punto, si sube o baja, mareas pequeñas y datos que faltan |
+| `server/src/services/weather.service.test.ts` | 8 | Lo que se pide a Open-Meteo, la hora actual de la zona, cómo se combinan y redondean los datos, la tendencia de la presión y los errores (zona en tierra, Open-Meteo caído, sin conexión) |
+| `src/api/client.test.ts` | 8 | El cliente de API: rutas, métodos, el `id` codificado en la URL, 204 y cada tipo de error (`ApiClientError`) |
+| `src/hooks/useApi.test.ts` | 5 | Los tres estados de red, "Reintentar" y que se ignora una respuesta antigua |
+| `src/context/PreferencesProvider.test.tsx` | 5 | Las preferencias: valores por defecto, cambios compartidos, `localStorage`, datos guardados rotos y el error fuera del Provider |
+| `src/utils/location.test.ts` | 17 | Todos los formatos de ubicación de Google Maps y sus errores |
+| `src/utils/spotValidation.test.ts` | 4 | La validación del formulario, con los mismos límites que el backend |
+| `src/utils/format.test.ts` | 12 | Puntos cardinales, números con coma decimal y nudos |
+| `src/components/spots/SpotCard.test.tsx` | 4 | La tarjeta y la lista de zonas, y que un nombre con código (XSS) se ve como texto |
+| `src/components/spots/SpotForm.test.tsx` | 7 | El formulario: errores al guardar, datos enviados, contador, GPS con y sin permiso, editar y guardando |
+| `src/components/ui/Modal.test.tsx` | 6 | El modal (Escape, clic fuera, botones desactivados) y `ErrorMessage` |
+| `src/pages/HomePage.test.tsx` | 4 | Mis zonas: carga, orden, buscador, lista vacía y error con reintentar |
+| `src/pages/SpotDetailPage.test.tsx` | 5 | El detalle con sus condiciones, zona que no existe, zona en tierra y borrar (bien y con error) |
+| `src/App.test.tsx` | 5 | Las rutas, también las que se cargan aparte (lazy loading), y la página 404 |
+| **Total** | **164** | |
+
+Con los bonus que vinieron después (apartados 14 a 17) se añadieron más tests: **en total hay 226 tests en 26 archivos** (100 del backend y 126 del frontend), y todos pasan en unos 10 segundos.
+
+### 13.3 Cómo están hechos
+
+**Sin internet ni servidor real.** Los tests nunca llaman a Open-Meteo ni al backend de verdad:
+
+- En el backend, `server/src/test/openMeteo.ts` sustituye `fetch` por uno falso que contesta con datos con la misma forma que Open-Meteo. Así los tests no dependen de la conexión, dan siempre el mismo resultado y pueden probar casos difíciles de ver en la realidad: un temporal, una zona sin datos del mar o Open-Meteo caído.
+- En el frontend, `mockApi()` (en `src/test/render.tsx`) hace lo mismo con nuestra API: responde según el método y la ruta (`'GET /api/v1/spots'`).
+- La hora también se fija (`vi.setSystemTime`), porque el servicio del tiempo busca la hora actual de la zona.
+
+**Cada test empieza de cero.** En `app.test.ts` la app se vuelve a cargar antes de cada test (`vi.resetModules()`), así las zonas que crea o borra uno no afectan a los demás. En el frontend, `src/test/setup.ts` limpia lo pintado, el `localStorage` y los mocks después de cada test.
+
+**Se prueba como lo usaría una persona.** Los tests de componentes buscan los elementos por lo que se ve (`getByRole('button', { name: 'Borrar zona' })`, `getByLabelText('Nombre')`), no por clases o detalles internos. Si un test no encuentra el botón por su nombre, probablemente un lector de pantalla tampoco: los tests revisan también la accesibilidad.
+
+**La documentación de la API también se prueba.** `server/src/test/contract.ts` valida cada respuesta real con su esquema de `openapi.ts` usando Ajv, y comprueba que la API no devuelve ningún campo que la documentación no explique. Si alguien cambia la API y se olvida de Swagger (o al revés), los tests fallan.
+
+### 13.4 Comprobación de que los tests detectan fallos
+
+Un test que siempre pasa no sirve para nada. Para comprobar que estos sí detectan errores, se estropeó la app a propósito, de una en una, y se miró que algún test fallara:
+
+| Cambio a propósito | Test que falló |
+|---|---|
+| Añadir un campo obligatorio inventado al esquema `SpotConditions` y cambiar el tipo de `airTemperature` en `openapi.ts` | "devuelve las condiciones… con el formato documentado" |
+| Devolver un campo de más en las condiciones | "no devuelve ningún campo que no esté en la documentación OpenAPI" |
+| Quitar `app.disable('x-powered-by')` | "no envía la cabecera X-Powered-By" |
+
+Después se deshizo cada cambio y todos los tests volvieron a pasar.
+
+### 13.5 Para el proyecto 6
+
+Los tests de `app.test.ts` son la **red de seguridad de la migración a PostgreSQL**. Prueban la API desde fuera, por HTTP, sin saber cómo se guardan las zonas por dentro. Cuando el repositorio en memoria se cambie por uno con base de datos, tienen que seguir pasando sin tocarlos. Si alguno falla, la migración ha cambiado algo que el frontend notaría.
+
+Lo único que habrá que adaptar es cómo empieza cada test con los datos de ejemplo: ahora basta con volver a cargar la app; con la base de datos habrá que vaciarla y rellenarla antes de cada test (con una base de datos solo para los tests, nunca la de producción).
+
+### 13.6 Cuándo se ejecutan
+
+- A mano, con `npm test`, antes de cada `git push`, igual que `npm run build` y `npm run lint`.
+- **No** se ejecutan en Vercel: el despliegue solo hace `npm run build`. Un paso más sería que GitHub los ejecute solo en cada push (GitHub Actions), pero de momento no hace falta.
+- `npm run build` comprueba también los tipos de los archivos de tests: un test con un error de TypeScript impide compilar, igual que el resto del código.
+
+## 14. Mejores horas del día (bonus, 31/12/2026)
+
+El cálculo está explicado en [design.md](design.md#82-mejores-horas-del-día-bonus-31122026).
+
+### 14.1 Tests automáticos nuevos
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| `server/src/services/sun.service.test.ts` | 5 | Amanecer y atardecer en Donostia (verano e invierno), Cabo de Gata y Sídney, con un margen de 3 minutos respecto a la librería de astronomía *astral* de Python, y que no se devuelven en el sol de medianoche ni en la noche polar |
+| `server/src/services/bestHours.service.test.ts` | 13 | La puntuación de cada factor por separado (mar y viento, marea subiendo, amanecer y atardecer, presión, lluvia, límites de 0 a 5), las presiones de las horas anteriores, las franjas, el listón cuando casi todo el día es bueno, el máximo de 3 franjas, "aceptable" cuando no hay nada mejor y ninguna con temporal |
+| `server/src/app.test.ts` | +1 | La respuesta de condiciones trae el amanecer y el atardecer de hoy y mañana y franjas que no empiezan antes de la hora actual. Los tests de contrato con OpenAPI ya cubren los campos nuevos |
+| `src/components/conditions/BestHoursCard.test.tsx` | 6 | La tarjeta (franjas, valoración, motivos, "mañana", sin horas buenas, atardecer y amanecer por orden) y las horas con borde verde en la previsión |
+| `src/utils/format.test.ts` | +1 | `formatRelativeHour` |
+| `src/pages/SpotDetailPage.test.tsx` | (ampliado) | El detalle muestra la tarjeta "Mejores horas para pescar" |
+
+**El contrato de tipos funcionó:** al añadir `bestHours` y `daylight` a la respuesta, fallaron solos dos avisos antes de escribir ningún test nuevo. TypeScript marcó los datos de ejemplo del frontend (`src/test/conditions.ts`) porque les faltaban los campos obligatorios, y el test "no devuelve ningún campo que no esté en la documentación OpenAPI" falló hasta que se documentaron en `openapi.ts`.
+
+### 14.2 Pruebas en el navegador
+
+Con el simulador de Open-Meteo (marea de 3,4 m, viento flojo y presión bajando poco a poco), en el ordenador (1280 px) y en el móvil (390 px), tema claro y oscuro:
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Tarjeta "Mejores horas para pescar" en el detalle | Aparece después del índice y las condiciones, con dos franjas: 14:00 – 18:00 (muy buena: marea subiendo, atardecer y presión bajando) y mañana 09:00 – 10:00 (amanecer) |
+| 2 | Primera versión: todas las horas con 3 puntos o más | Con un día tan tranquilo salían 18 de 24 horas marcadas en verde: no servía para decidir. Se añadió la regla de "como mucho un punto menos que la mejor y, si son más de 8 horas, solo las de más puntos" |
+| 3 | Orden de los motivos | En una franja salía "Amanecer" antes que "Mar y viento tranquilos". Ahora siempre van en el mismo orden |
+| 4 | Amanecer y atardecer | Al principio salía "Amanecer mañana 08:40 · Atardecer 17:41". Se ordenaron por hora: "Atardecer 17:41 · Amanecer mañana 08:40" |
+| 5 | Previsión por horas | Las horas de las franjas tienen borde verde y "Buena hora", y aparece la leyenda |
+| 6 | Móvil y tema oscuro | Las franjas van una debajo de otra y las etiquetas se leen bien |
+| 7 | Consola del navegador | Sin errores |
+
+## 15. Animaciones (bonus, 31/12/2026)
+
+Las animaciones están explicadas en [components.md](components.md#10-animaciones-bonus-31122026).
+
+### 15.1 Tests automáticos nuevos
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| `src/components/ui/animations.test.tsx` | 4 | Cada elemento lleva su animación (tarjetas en cascada con el tope de 300 ms, modal, error y carga) y **ninguna** clase `animate-` va sin `motion-safe:` |
+| `src/utils/motion.test.ts` | 2 | `prefersReducedMotion()` y `scrollBehavior()` con y sin "reducir movimiento", y en un navegador sin `matchMedia` |
+
+jsdom no pinta ni anima nada, así que los tests comprueban las clases. Que la animación se ve de verdad se comprobó en Chrome.
+
+### 15.2 Pruebas en el navegador
+
+Con Playwright se leyó la animación que Chrome aplica a cada elemento (`getComputedStyle(elemento).animationName`), con la preferencia del sistema normal y con **reducir movimiento** activado (Playwright puede simularla), en el móvil (390 px) y en el ordenador (1280 px):
+
+| Elemento | Normal | Reducir movimiento |
+|---|---|---|
+| Cambio de página | `fade-in` | Ninguna |
+| Tarjetas de Mis zonas | `fade-up`, con 0, 50 y 100 ms de retraso | Ninguna |
+| Tarjetas del detalle | `fade-up`, con 0, 60, 120, 180 y 240 ms de retraso | Ninguna |
+| Modal en el móvil | `slide-up` (y el fondo `fade-in`) | Ninguna |
+| Modal en el ordenador | `pop-in` (y el fondo `fade-in`) | Ninguna |
+| Consola del navegador | Sin errores | Sin errores |
+
+También se revisó a ojo que las animaciones son suaves y que no tapan ni retrasan nada: se puede pulsar una tarjeta mientras aparece.
+
+## 16. Mapa con Leaflet y OpenStreetMap (bonus, 31/12/2026)
+
+Los mapas están explicados en [components.md](components.md#11-mapas-bonus-31122026) y en [forms.md](forms.md#34-elegir-en-el-mapa-bonus-31122026).
+
+### 16.1 Tests automáticos nuevos
+
+`src/components/map/maps.test.tsx`, 6 tests. jsdom no tiene tamaño de pantalla ni dibuja, así que Leaflet no puede funcionar ahí de verdad (no se puede tocar un punto del mapa). Los tests sustituyen los mapas por componentes falsos que hacen lo mismo que el usuario, con `vi.mock`, y prueban lo que hace la app con el punto elegido:
+
+| Test | Qué comprueba |
+|---|---|
+| El mapa del formulario empieza cerrado | Se abre con "Elegir en el mapa" y `aria-expanded` cambia |
+| El punto elegido rellena la ubicación | El campo se rellena y la zona se envía con esas coordenadas |
+| Lo escrito en el campo aparece en el mapa | Y si no se entiende, el mapa no marca nada |
+| Lista y mapa en Mis zonas | El cambio de vista, `aria-pressed` y que el buscador filtra también las zonas del mapa |
+| `?vista=mapa` | Abre directamente el mapa |
+| Búsqueda sin resultados | Muestra el mensaje en lugar de un mapa vacío |
+
+### 16.2 Pruebas en el navegador
+
+El mapa real se probó en Chrome con Playwright. Como desde el entorno de pruebas no se puede llegar a OpenStreetMap, las imágenes del mapa se sustituyeron por una imagen fija (Playwright puede responder él mismo a esas peticiones). Leaflet funciona exactamente igual; solo cambia el dibujo del fondo.
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Abrir Mis zonas en vista de lista | No se descarga Leaflet |
+| 2 | Pulsar **Mapa** | La URL pasa a `/?vista=mapa`, se descarga Leaflet, aparecen las 3 chinchetas y "© OpenStreetMap" |
+| 3 | Tocar una chincheta y "Ver zona →" | Se abre el cartel con el nombre y el enlace lleva al detalle |
+| 4 | Detalle de una zona | Mapa con una chincheta |
+| 5 | Desplazar la página con el mapa debajo de la cabecera | La cabecera queda por encima del mapa (con `isolate`) |
+| 6 | Volver atrás desde la zona | Sigue en vista de mapa; **Lista** quita `?vista` de la URL |
+| 7 | Formulario: **Elegir en el mapa** y tocar el mapa | El campo de ubicación se rellena y aparece la chincheta |
+| 8 | Arrastrar la chincheta | Cambian las coordenadas del campo |
+| 9 | Pegar unas coordenadas con el mapa abierto | El mapa se mueve hasta ellas: la chincheta queda en el centro exacto |
+| 10 | Crear la zona elegida con el mapa | Se guarda con esas coordenadas |
+| 11 | Móvil (390 px) y tema oscuro | El mapa se ve con los colores invertidos y la atribución se lee |
+| 12 | Consola del navegador | Sin errores |
+
+**Ajuste tras la prueba:** en el mapa de Mis zonas, la chincheta de la zona más al norte quedaba pegada al borde de arriba, porque la chincheta se dibuja por encima del punto. Se dio más margen arriba al encuadrar (60 px en lugar de 40).
+
+**Zoom con la rueda del ratón (31/12/2026):** en la primera versión la rueda estaba desactivada y solo se podía hacer zoom con + y −. Al probarlo me resultó incómodo y se activó. Comprobado en Chrome:
+
+| Prueba | Resultado |
+|---|---|
+| Rueda hacia delante y hacia atrás con el ratón sobre el mapa de Mis zonas | Acerca (zoom 6 → 9) y aleja (9 → 5) |
+| Lo mismo en el mapa del detalle | 13 → 16 y 16 → 12 |
+| Rueda sobre el mapa del formulario | Acerca (13 → 16) y la ubicación del campo no cambia |
+| Rueda con el ratón fuera del mapa | La página se desplaza con normalidad |
+| Consola | Sin errores |
+
+## 17. Filtros y ordenación de zonas (bonus, 31/12/2026)
+
+Los filtros están explicados en [components.md](components.md#filtros-de-mis-zonas-bonus-31122026) y el custom hook en [hooks.md](hooks.md#usespotfilters-tercer-custom-hook-bonus-31122026).
+
+### 17.1 Tests automáticos nuevos
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| `src/utils/spotFilters.test.ts` | 7 | Sin filtros por nombre, buscador sin mayúsculas ni tildes, filtro por tipo combinado con el buscador, más recientes, por cercanía con la distancia, "más cerca" sin ubicación y `normalizeText` |
+| `src/utils/geo.test.ts` | 3 | Distancias conocidas (Donostia-Bilbao 77 km, Donostia-Madrid 352 km), el mismo punto y los dos sentidos, y el texto "a 850 m", "a 3,2 km", "a 77 km" |
+| `src/hooks/useSpotFilters.test.tsx` | 6 | Valores por defecto, leer la URL, ignorar valores desconocidos, cada cambio en la URL y URL limpia, **dos cambios seguidos que no se pisan** y "Quitar filtros" sin tocar la vista |
+| `src/pages/HomePage.test.tsx` | +6 | Filtro por tipo con el contador, más recientes, más cerca con GPS simulado (desde Bilbao) y sus distancias, sin permiso de ubicación, llegar con `?orden=cerca` sin pedir la ubicación sola y "Quitar filtros" |
+| `src/components/spots/SpotCard.test.tsx` | +2 | La distancia en la tarjeta |
+
+### 17.2 Pruebas en el navegador
+
+Con Playwright, simulando que el usuario está en Bilbao (Playwright puede dar una ubicación falsa al navegador):
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Pulsar **Roca** | Solo Rocas de Cabo de Gata, "1 de 3 zonas" y `?tipo=roca` en la URL |
+| 2 | Pulsar **Todos** y ordenar por **Más cerca de mí** | Primera versión: volvía a aparecer `tipo=roca` en la URL. Era el fallo de los cambios seguidos (ver [hooks.md](hooks.md#usespotfilters-tercer-custom-hook-bonus-31122026)); corregido con `useRef` y con un test que lo comprueba |
+| 3 | Más cerca de mí, después del arreglo | Concha (a 77 km), Malvarrosa (a 475 km) y Cabo de Gata (a 730 km) |
+| 4 | Buscar "playa" con ese orden | Solo la Concha, con `q=playa` en la URL |
+| 5 | Entrar en la zona y volver atrás | El buscador y el orden siguen puestos |
+| 6 | Pasar a **Mapa** | Una chincheta: el mapa respeta los filtros |
+| 7 | **Quitar filtros** | La URL queda en `/?vista=mapa` y vuelven las 3 chinchetas |
+| 8 | Móvil (390 px) y tablet (768 px), claro y oscuro | Sin desbordamiento horizontal. **Ajustes:** en el ordenador el desplegable cortaba "Más cerca de mí" (se le dio un ancho mínimo) y en el móvil los botones Lista y Mapa ocupan ahora todo el ancho |
+| 9 | Consola del navegador | Sin errores |

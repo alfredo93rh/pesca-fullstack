@@ -371,7 +371,7 @@ La marea se calcula en el backend, en `services/tide.service.ts`, a partir de la
 4. **Cuánto sube o baja el agua:** para cada pleamar o bajamar se calcula la diferencia con la marea anterior (`change`). Es lo que se muestra en la app en lugar de la altura (ver el ajuste más abajo).
 5. **Marea poco significativa:** si entre el nivel más alto y el más bajo de las próximas 24 horas hay menos de 30 cm, se indica que apenas se nota. Es lo habitual en el Mediterráneo.
 
-De momento es **solo informativa**: no cuenta en el índice de pesca. Más adelante se podría añadir como factor (por ejemplo, "marea subiendo: favorable"), porque muchos pescadores lo tienen en cuenta.
+En el **índice de pesca** de la hora actual no cuenta, pero sí en las **mejores horas del día** (apartado 8.2): la marea subiendo suma un punto, porque muchos pescadores de costa la prefieren.
 
 ### Ajuste tras la prueba con datos reales (30/12/2026)
 
@@ -388,6 +388,40 @@ Las **horas** y **cuánto sube el agua** coincidían muy bien, pero las **altura
 Como un usuario que compare con una tabla podría pensar que los datos están mal, cambié lo que se muestra: en lugar de la altura, cada pleamar y bajamar indica **cuánto sube o baja el agua desde la marea anterior** ("Pleamar 21:50 · Sube 2,4 m"), que se entiende sin saber desde dónde se mide. La altura se sigue devolviendo en la API (`height`), por si se necesita más adelante.
 
 **Limitación:** Open-Meteo avisa de que este dato no sirve para la navegación costera. Es un modelo de baja resolución y, en bahías, rías o puertos, la hora y la altura reales pueden variar. La app lo indica en la tarjeta de la marea.
+
+## 8.2 Mejores horas del día (bonus, 31/12/2026)
+
+El índice de pesca dice cómo está el mar **ahora**. Las mejores horas responden a otra pregunta: **¿a qué hora me conviene ir hoy o mañana?** Se calculan en el backend, en `services/bestHours.service.ts`, con los datos que ya tiene la respuesta de condiciones: no se llama a ninguna API más.
+
+**1. Puntuación de cada hora (de 0 a 5).** Cada una de las próximas 24 horas se valora así:
+
+| Factor | Puntos | Por qué |
+|---|---|---|
+| Mar y viento (oleaje, viento constante y rachas) | Buenos: **2** · Regulares: **1** · Malos: **descartada** | Es lo primero: una hora con temporal nunca se recomienda, por muy bien que esté lo demás. Usa los mismos umbrales que el índice de pesca (función `conditionsLevel()` de `fishingIndex.service.ts`), así las dos valoraciones nunca se contradicen |
+| Marea subiendo | **+1** | Entre una bajamar y la siguiente pleamar. Solo donde la marea se nota (`tide.significant`): en el Mediterráneo no cuenta |
+| Amanecer o atardecer | **+1** | Desde una hora antes hasta una hora después. El cambio de luz es uno de los momentos que más se recomiendan para pescar desde costa |
+| Presión bajando suavemente | **+1** | Entre 1 y 3 hPa menos que 3 horas antes, el mismo criterio que el índice de pesca |
+| Presión que cambia muy rápido | **−1** | Sube 2 hPa o más, o baja más de 3 hPa en 3 horas (posible cambio de tiempo) |
+| Lluvia fuerte | **−1** | 2 mm o más en una hora |
+
+La puntuación nunca baja de 0 ni pasa de 5.
+
+**2. Franjas.** Las horas seguidas con buena puntuación se juntan en franjas ("de 19:00 a 22:00"):
+
+- Cuentan las horas con **3 puntos o más** y, como mucho, **un punto menos que la mejor hora del día**.
+- Si así salieran **más de 8 horas**, solo se quedan las de la puntuación más alta. En un día muy tranquilo casi todas las horas tendrían 3 puntos, y marcar 20 horas como "las mejores" no ayudaría a decidir.
+- Si ninguna hora llega a 3 puntos, se enseñan las horas tranquilas (2 puntos) como **aceptables**. Si ni eso (temporal todo el día), no se recomienda ninguna.
+- Se devuelven como mucho **3 franjas**: las de más puntuación (a igualdad, las más largas y las primeras), ordenadas por hora.
+
+Cada franja lleva su valoración (**muy buena** con 4 o 5 puntos, **buena** con 3, **aceptable** con 2) y sus motivos (`Mar y viento tranquilos`, `Marea subiendo`, `Amanecer`, `Atardecer`, `Presión bajando suavemente`), siempre en ese orden.
+
+**3. Amanecer y atardecer.** No los da la API de Open-Meteo que ya usamos, así que se calculan en `services/sun.service.ts` con la **ecuación del amanecer**, la misma que usa la NOAA (el servicio meteorológico de EE. UU.). Es un cálculo astronómico a partir de la fecha, la latitud y la longitud: no depende de ninguna API ni de internet. Se comprobó con la librería de astronomía *astral* de Python en varios sitios (Donostia en verano y en invierno, Cabo de Gata y Sídney) y la diferencia es de 1 o 2 minutos. Por encima del círculo polar, los días sin amanecer o sin atardecer (sol de medianoche, noche polar) simplemente no se devuelven.
+
+Al principio se pensó en pedirlos a Open-Meteo (`daily=sunrise,sunset`), pero eso añadía un parámetro más a cada petición sin poder probar antes la combinación con `past_hours` y `forecast_hours`. Calcularlos aquí es más seguro y además se puede probar con tests.
+
+**Por qué en el backend:** igual que el índice de pesca, es lógica de negocio. Si el día de mañana se ajustan los puntos, se cambia en un solo sitio y la web, Swagger y cualquier otro cliente reciben lo mismo.
+
+**Limitación:** es una ayuda orientativa basada en criterios generales de pesca desde costa. Cada especie y cada zona tienen sus preferencias; en el futuro, el **diario de capturas** permitiría ajustar los puntos con las capturas reales del usuario.
 
 ## 9. Puntos de extensión (preparado para el futuro)
 

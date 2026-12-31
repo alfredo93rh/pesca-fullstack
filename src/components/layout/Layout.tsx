@@ -67,9 +67,14 @@ export function Layout() {
         {/* Suspense: mientras se descarga una página con carga diferida (ver App.tsx),
             muestra "Cargando página…" en su lugar. La cabecera y la navegación no desaparecen */}
         <PageErrorBoundary key={pathname}>
-          <Suspense fallback={<Loader message="Cargando página…" />}>
-            <Outlet />
-          </Suspense>
+          {/* Al cambiar de página, la nueva aparece poco a poco. Como la barrera de errores
+              tiene key={pathname}, este div se crea de nuevo en cada página y la animación
+              se repite */}
+          <div className="motion-safe:animate-fade-in">
+            <Suspense fallback={<Loader message="Cargando página…" />}>
+              <Outlet />
+            </Suspense>
+          </div>
         </PageErrorBoundary>
       </main>
 

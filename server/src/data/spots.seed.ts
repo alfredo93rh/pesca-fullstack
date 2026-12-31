@@ -23,6 +23,7 @@ export const seedSpots: Spot[] = [
     longitude: -0.322,
     type: 'espigon',
     waterType: 'mar',
+    notes: 'Zona de ejemplo. En el Mediterráneo la marea apenas se nota.',
     createdAt: now,
     updatedAt: now,
   },

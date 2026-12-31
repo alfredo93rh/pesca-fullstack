@@ -26,3 +26,9 @@ export function formatWindSpeed(kmh: number, unit: WindUnit = 'kmh'): string {
 export function formatHour(isoLocalTime: string): string {
   return isoLocalTime.slice(11, 16)
 }
+
+// Hora de un día que puede ser hoy o mañana, respecto a la hora actual de la zona:
+// "15:40" si es el mismo día; "mañana 03:25" si es el siguiente
+export function formatRelativeHour(isoLocalTime: string, now: string): string {
+  return isoLocalTime.slice(0, 10) === now.slice(0, 10) ? formatHour(isoLocalTime) : `mañana ${formatHour(isoLocalTime)}`
+}

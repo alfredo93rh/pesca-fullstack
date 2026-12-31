@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
 import { SpotConditionsSection } from '../components/conditions/SpotConditionsSection'
@@ -12,6 +12,8 @@ import { getErrorMessage } from '../utils/errors'
 import { formatNumber } from '../utils/format'
 import { SPOT_TYPE_LABELS } from '../utils/labels'
 import { BackLink } from '../components/ui/BackLink'
+import { SpotsMap } from '../components/map'
+import { MapSuspense } from '../components/map/MapSuspense'
 
 // Página de detalle de una zona: /spots/:id
 // useParams() lee el ":id" de la URL. Por ejemplo, en /spots/abc123 devuelve { id: 'abc123' }.
@@ -22,6 +24,9 @@ export function SpotDetailPage() {
   const location = useLocation()
   const successMessage = (location.state as { message?: string } | null)?.message
   const { spot, loading, error } = useSpot(id)
+  // La lista de zonas del mapa (solo esta). useMemo: si fuera un array nuevo en cada render,
+  // el mapa volvería a centrarse en la zona cada vez, aunque el usuario lo hubiera movido
+  const mapSpots = useMemo(() => (spot ? [spot] : []), [spot])
 
   // Estado del modal de borrado
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -72,10 +77,15 @@ export function SpotDetailPage() {
       </div>
 
       {successMessage && (
-        <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200" role="status">
+        <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200 motion-safe:animate-fade-up" role="status">
           {successMessage}
         </p>
       )}
+
+      {/* Mapa con la ubicación de la zona (se carga aparte: Leaflet solo se descarga aquí) */}
+      <MapSuspense className="h-48 lg:h-64">
+        <SpotsMap spots={mapSpots} showLinks={false} className="h-48 lg:h-64" />
+      </MapSuspense>
 
       {/* Índice de pesca, condiciones actuales y previsión por horas (carga, error con reintentar y datos) */}
       <SpotConditionsSection spotId={spot.id} />

@@ -1,15 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import type { CreateSpotInput } from '../../types'
 import { formatNumber } from '../../utils/format'
 import { SPOT_TYPE_LABELS } from '../../utils/labels'
 import { formatLocation, googleMapsUrl, parseLocation } from '../../utils/location'
+import type { ParsedLocation } from '../../utils/location'
 import { NAME_MAX, NOTES_MAX, validateSpotForm } from '../../utils/spotValidation'
 import type { SpotFormValues } from '../../utils/spotValidation'
 import { Button } from '../ui/Button'
 import { ErrorMessage } from '../ui/ErrorMessage'
 import { FormField, inputClasses } from '../ui/FormField'
+import { LocationPickerMap } from '../map'
+import { MapSuspense } from '../map/MapSuspense'
 
 const EMPTY_VALUES: SpotFormValues = { name: '', type: '', location: '', notes: '' }
 
@@ -38,6 +41,8 @@ export function SpotForm({
   // llenar de rojo un formulario que el usuario aún no ha empezado a rellenar
   const [submitted, setSubmitted] = useState(false)
   const geolocation = useGeolocation()
+  // El mapa empieza cerrado: así no se descargan Leaflet ni los mapas si no hacen falta
+  const [mapOpen, setMapOpen] = useState(false)
 
   // Validación de todo el formulario. Se recalcula solo cuando cambian los valores.
   const validation = useMemo(() => validateSpotForm(values), [values])
@@ -50,6 +55,15 @@ export function SpotForm({
   function updateField<K extends keyof SpotFormValues>(field: K, value: SpotFormValues[K]) {
     setValues((prev) => ({ ...prev, [field]: value }))
   }
+
+  // Punto elegido en el mapa: se escribe en el campo de ubicación, como el GPS.
+  // useCallback: el mapa usa esta función dentro de un useMemo (eventos de la chincheta)
+  const handleMapChange = useCallback((location: ParsedLocation) => {
+    setValues((prev) => ({ ...prev, location: formatLocation(location) }))
+  }, [])
+
+  // El punto que se enseña en el mapa: el del campo, si se entiende
+  const mapValue = parsedLocation.ok ? parsedLocation.location : null
 
   async function handleUseMyLocation() {
     const coords = await geolocation.requestPosition()
@@ -144,6 +158,27 @@ export function SpotForm({
             className={inputClasses}
           />
         </FormField>
+
+        {/* Mapa: tercera forma de indicar la ubicación (se carga al abrirlo) */}
+        <Button
+          variant="secondary"
+          fullWidth
+          onClick={() => setMapOpen((open) => !open)}
+          aria-expanded={mapOpen}
+          aria-controls="spot-map"
+        >
+          {mapOpen ? 'Ocultar el mapa' : 'Elegir en el mapa'}
+        </Button>
+        {mapOpen && (
+          <div id="spot-map" className="space-y-2">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Toca el mapa para marcar el sitio. Después puedes arrastrar la chincheta para afinar.
+            </p>
+            <MapSuspense>
+              <LocationPickerMap value={mapValue} onChange={handleMapChange} />
+            </MapSuspense>
+          </div>
+        )}
 
         {/* Ayuda desplegable: <details> se abre y se cierra sin JavaScript */}
         <details className="rounded-xl bg-sky-50 p-3 text-sm text-slate-600 dark:bg-slate-700 dark:text-slate-300">

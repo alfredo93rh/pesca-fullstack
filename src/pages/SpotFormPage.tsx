@@ -10,6 +10,7 @@ import { useSpot } from '../hooks/useSpots'
 import type { CreateSpotInput, Spot } from '../types'
 import { getErrorMessage } from '../utils/errors'
 import { formatLocation } from '../utils/location'
+import { scrollBehavior } from '../utils/motion'
 import type { SpotFormValues } from '../utils/spotValidation'
 import { BackLink } from '../components/ui/BackLink'
 
@@ -38,7 +39,7 @@ function useSaveSpot(save: (data: CreateSpotInput) => Promise<Spot>, successMess
     } catch (err) {
       setServerError(getErrorMessage(err))
       setSubmitting(false)
-      window.scrollTo({ top: 0, behavior: 'smooth' }) // Para que se vea el error
+      window.scrollTo({ top: 0, behavior: scrollBehavior() }) // Para que se vea el error
     }
   }
 

@@ -8,8 +8,12 @@
 
 export type { ApiError } from '../../server/src/types/api'
 export type {
+  BestHours,
+  BestHoursRating,
+  BestHoursWindow,
   ConditionsSnapshot,
   CurrentConditions,
+  Daylight,
   FishingIndex,
   FishingLevel,
   MarineConditions,

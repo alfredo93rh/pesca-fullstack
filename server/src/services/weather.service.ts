@@ -48,8 +48,10 @@ interface OpenMeteoResponse<V extends string> {
 
 export interface WeatherData {
   timezone: string
+  utcOffsetSeconds: number
   current: CurrentConditions
   hourly: ConditionsSnapshot[]
+  pastHours: ConditionsSnapshot[] // Las 3 horas anteriores (solo para cálculos, no van en la respuesta)
   tide?: TideInfo
 }
 
@@ -173,12 +175,14 @@ export async function getMarineWeather(latitude: number, longitude: number): Pro
 
   return {
     timezone: weather.timezone,
+    utcOffsetSeconds: weather.utc_offset_seconds,
     current: {
       ...currentSnapshot,
       pressureTrend: pressureTrendFrom(pressureChange3h),
       pressureChange3h,
     },
     hourly: snapshots.slice(currentIndex, currentIndex + FORECAST_HOURS),
+    pastHours: snapshots.slice(Math.max(0, currentIndex - PAST_HOURS), currentIndex),
     tide,
   }
 }

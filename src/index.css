@@ -1,6 +1,10 @@
 /* Carga Tailwind CSS: con esta línea ya se pueden usar sus clases en todo el proyecto */
 @import "tailwindcss";
 
+/* Los archivos de tests no forman parte de la web: Tailwind no tiene que buscar clases en ellos */
+@source not "./**/*.test.{ts,tsx}";
+@source not "./test";
+
 /* Tema oscuro: las clases "dark:" se aplican cuando <html> tiene la clase "dark"
    (la pone PreferencesProvider según la preferencia del usuario) */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -25,4 +29,55 @@
   --color-slate-300: #c8c8c8;
   --color-slate-400: #a3a3a3;
   --color-slate-500: #7a7a7a;
+}
+
+/* Animaciones (bonus, ver docs/components.md, apartado "Animaciones").
+   Con @theme se crean utilidades nuevas de Tailwind: --animate-fade-up genera la clase
+   "animate-fade-up". Son cortas (de 0,2 a 0,3 s) para que la app no parezca más lenta.
+   En los componentes siempre se usan con "motion-safe:" (motion-safe:animate-fade-up):
+   así solo se animan si el usuario NO ha pedido en su sistema que se reduzca el movimiento
+   (una opción de accesibilidad de Windows, Android, iOS y macOS). */
+@theme {
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-fade-up: fade-up 300ms ease-out both;
+  --animate-pop-in: pop-in 200ms ease-out both;
+  --animate-slide-up: slide-up 250ms ease-out both;
+
+  /* Aparecer poco a poco */
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  /* Aparecer subiendo un poco: tarjetas y mensajes */
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  /* Aparecer creciendo un poco: el modal en el ordenador */
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: none; }
+  }
+  /* Subir desde abajo: el modal en el móvil, que sale pegado al borde inferior */
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Mapas (Leaflet) en el tema oscuro: los mapas de OpenStreetMap solo existen en claro,
+   así que se "invierten" los colores (el blanco pasa a negro) y se gira el tono 180°
+   para que el agua siga siendo azul y los parques verdes */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
+.dark .leaflet-container {
+  background: #121212; /* Lo que se ve mientras cargan los mapas */
+}
+.dark .leaflet-control-attribution {
+  background: rgb(18 18 18 / 0.8);
+  color: #c8c8c8;
+}
+.dark .leaflet-control-attribution a {
+  color: #7dd3fc;
 }

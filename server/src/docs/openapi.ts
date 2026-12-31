@@ -180,10 +180,11 @@ export const openApiDocument = {
       parameters: [spotIdParameter],
       get: {
         tags: ['Condiciones'],
-        summary: 'Condiciones actuales, previsión de 24 horas, índice de pesca y marea',
+        summary: 'Condiciones actuales, previsión de 24 horas, índice de pesca, marea y mejores horas',
         description:
           'Consulta a la vez la API meteorológica y la API marina de Open-Meteo con las coordenadas de la zona. ' +
-          'Las horas (`time`) van en la hora local de la zona (`timezone`). Unidades: °C, hPa, km/h, grados, mm, m y s.',
+          'Las horas (`time`) van en la hora local de la zona (`timezone`). Unidades: °C, hPa, km/h, grados, mm, m y s. ' +
+          'Además calcula el amanecer y el atardecer y las mejores horas para pescar de las próximas 24 horas.',
         operationId: 'getSpotConditions',
         responses: {
           '200': {
@@ -333,9 +334,50 @@ export const openApiDocument = {
           significant: { type: 'boolean', description: '`false` si la marea apenas se nota (menos de 30 cm)' },
         },
       },
+      Daylight: {
+        type: 'object',
+        description: 'Amanecer y atardecer de un día, calculados con la ecuación del amanecer',
+        required: ['date', 'sunrise', 'sunset'],
+        properties: {
+          date: { type: 'string', description: 'Día, por ejemplo `2026-07-15`' },
+          sunrise: { type: 'string', description: 'Hora local del amanecer, aproximada al minuto' },
+          sunset: { type: 'string', description: 'Hora local del atardecer, aproximada al minuto' },
+        },
+      },
+      BestHoursWindow: {
+        type: 'object',
+        description: 'Franja de horas seguidas buenas para pescar',
+        required: ['start', 'end', 'rating', 'score', 'reasons'],
+        properties: {
+          start: { type: 'string', description: 'Primera hora de la franja (hora local)' },
+          end: { type: 'string', description: 'Cuándo termina: la última hora más una (hora local)' },
+          rating: { type: 'string', enum: ['muy buena', 'buena', 'aceptable'] },
+          score: { type: 'number', minimum: 0, maximum: 5, description: 'Puntuación de la mejor hora de la franja' },
+          reasons: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Qué la hace buena: `Mar y viento tranquilos`, `Marea subiendo`, `Amanecer`, `Atardecer`, `Presión bajando suavemente`…',
+          },
+        },
+      },
+      BestHours: {
+        type: 'object',
+        description:
+          'Mejores horas para pescar en las próximas 24 horas. Cada hora se puntúa de 0 a 5 (mar y viento, marea subiendo, amanecer o atardecer y presión) y las horas seguidas buenas se juntan en franjas. Orientativo',
+        required: ['windows', 'maxScore'],
+        properties: {
+          windows: {
+            type: 'array',
+            maxItems: 3,
+            items: { $ref: '#/components/schemas/BestHoursWindow' },
+            description: 'Como mucho 3 franjas, por orden de hora. Vacío si el mar o el viento están mal todo el día',
+          },
+          maxScore: { type: 'number', const: 5 },
+        },
+      },
       SpotConditions: {
         type: 'object',
-        required: ['spotId', 'generatedAt', 'timezone', 'current', 'hourly', 'fishingIndex', 'source'],
+        required: ['spotId', 'generatedAt', 'timezone', 'current', 'hourly', 'fishingIndex', 'bestHours', 'daylight', 'source'],
         properties: {
           spotId: { type: 'string' },
           generatedAt: { type: 'string', format: 'date-time', description: 'Cuándo se hizo la consulta (UTC)' },
@@ -348,6 +390,12 @@ export const openApiDocument = {
           },
           fishingIndex: { $ref: '#/components/schemas/FishingIndex' },
           tide: { $ref: '#/components/schemas/TideInfo' },
+          bestHours: { $ref: '#/components/schemas/BestHours' },
+          daylight: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Daylight' },
+            description: 'Amanecer y atardecer de los días de la previsión (hoy y mañana). Vacío si ese día no sale o no se pone el sol (zonas polares)',
+          },
           source: { type: 'string', const: 'open-meteo' },
         },
       },

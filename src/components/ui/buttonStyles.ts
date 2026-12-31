@@ -4,9 +4,11 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
 
 // cursor-pointer: Tailwind 4 deja los <button> con el cursor normal (flecha) por defecto;
 // con esta clase sale la "manita" igual que en los enlaces. Desactivados, cursor de prohibido.
+// Al pulsar, el botón se encoge un poco (active:scale-95), salvo si el usuario ha pedido
+// reducir el movimiento (motion-safe:).
 const BASE =
   'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition ' +
-  'active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100'
+  'motion-safe:active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-sky-600 text-white hover:bg-sky-700',

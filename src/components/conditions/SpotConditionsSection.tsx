@@ -3,6 +3,7 @@ import { useSpotConditions } from '../../hooks/useSpots'
 import { buttonClasses } from '../ui/buttonStyles'
 import { ErrorMessage } from '../ui/ErrorMessage'
 import { Loader } from '../ui/Loader'
+import { BestHoursCard } from './BestHoursCard'
 import { ConditionsPanel } from './ConditionsPanel'
 import { FishingIndexCard } from './FishingIndexCard'
 import { HourlyForecast } from './HourlyForecast'
@@ -11,6 +12,10 @@ import { TideCard } from './TideCard'
 interface SpotConditionsSectionProps {
   spotId: string
 }
+
+// Las tarjetas aparecen una detrás de otra cuando llegan los datos (animación "fade-up").
+// El retraso de cada una se pone con una clase de Tailwind con valor libre: [animation-delay:…]
+const appear = (delay: string) => `motion-safe:animate-fade-up ${delay}`
 
 // Hora de la consulta en la zona horaria de la zona de pesca, la misma que usan la previsión
 // y la marea: "2026-12-30T12:05:00Z" con "Europe/Madrid" → "13:05".
@@ -52,16 +57,34 @@ export function SpotConditionsSection({ spotId }: SpotConditionsSectionProps) {
       {/* En el móvil y la tablet las tarjetas van una debajo de otra (en este orden).
           En el ordenador (lg:) se colocan en una cuadrícula de 5 columnas:
             ┌ índice (2) ┬──── condiciones (3) ────┐
+            ├──── mejores horas (las 5 columnas) ───┤
             ├──────── marea (las 5 columnas) ──────┤
             └── previsión por horas (las 5 columnas) ┘ */}
       <div className="space-y-4 lg:grid lg:grid-cols-5 lg:gap-4 lg:space-y-0">
-        <FishingIndexCard index={conditions.fishingIndex} className="lg:col-span-2" />
-        <ConditionsPanel conditions={conditions.current} className="lg:col-span-3" />
+        <FishingIndexCard index={conditions.fishingIndex} className={`lg:col-span-2 ${appear('')}`} />
+        <ConditionsPanel
+          conditions={conditions.current}
+          className={`lg:col-span-3 ${appear('motion-safe:[animation-delay:60ms]')}`}
+        />
+        <BestHoursCard
+          bestHours={conditions.bestHours}
+          daylight={conditions.daylight}
+          now={conditions.current.time}
+          className={`lg:col-span-5 ${appear('motion-safe:[animation-delay:120ms]')}`}
+        />
         {/* La marea solo aparece si Open-Meteo tiene datos del nivel del mar para la zona */}
         {conditions.tide && (
-          <TideCard tide={conditions.tide} now={conditions.current.time} className="lg:col-span-5" />
+          <TideCard
+            tide={conditions.tide}
+            now={conditions.current.time}
+            className={`lg:col-span-5 ${appear('motion-safe:[animation-delay:180ms]')}`}
+          />
         )}
-        <HourlyForecast hours={conditions.hourly} className="lg:col-span-5" />
+        <HourlyForecast
+          hours={conditions.hourly}
+          bestWindows={conditions.bestHours.windows}
+          className={`lg:col-span-5 ${appear('motion-safe:[animation-delay:240ms]')}`}
+        />
       </div>
 
       {/* Cuándo se consultaron los datos, botón para actualizar y fuente (Open-Meteo pide citarla) */}

@@ -1,4 +1,4 @@
-import type { CurrentConditions, FishingIndex, FishingLevel } from '../types/conditions.js'
+import type { ConditionsSnapshot, CurrentConditions, FishingIndex, FishingLevel } from '../types/conditions.js'
 
 // Índice de pesca orientativo (ver docs/design.md, apartado 8).
 // 1. Se valoran el oleaje y el viento constante (medio): manda el más desfavorable,
@@ -36,6 +36,18 @@ function describeWind(speed: number): string {
   if (speed < THRESHOLDS.windSpeed.goodBelow) return 'flojo'
   if (speed <= THRESHOLDS.windSpeed.badAbove) return 'moderado'
   return 'fuerte'
+}
+
+// Valoración de una hora solo por el mar y el viento (pasos 1 y 2, sin la presión).
+// La usa también el cálculo de las mejores horas del día (bestHours.service.ts),
+// así las dos valoraciones siguen siempre los mismos umbrales.
+export function conditionsLevel(hour: ConditionsSnapshot): FishingLevel {
+  const windLevel = levelFor(hour.windSpeed, THRESHOLDS.windSpeed)
+  const waveLevel = hour.marine ? levelFor(hour.marine.waveHeight, THRESHOLDS.waveHeight) : 'buena'
+  let levelIndex = Math.min(LEVELS.indexOf(windLevel), LEVELS.indexOf(waveLevel))
+  const gustsLevel = levelFor(hour.windGusts, THRESHOLDS.windGusts)
+  if (gustsLevel !== 'buena' && LEVELS.indexOf(gustsLevel) < levelIndex) levelIndex -= 1
+  return LEVELS[levelIndex]
 }
 
 export function calculateFishingIndex(current: CurrentConditions): FishingIndex {

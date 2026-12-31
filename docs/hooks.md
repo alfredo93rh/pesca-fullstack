@@ -180,16 +180,42 @@ const { windUnit, theme, setWindUnit, setTheme } = usePreferences()
 
 Por dentro usa `useContext` y avisa con un error si se usa fuera del `PreferencesProvider`. Se explica en `docs/context.md`.
 
+### useSpotFilters (tercer custom hook, bonus 31/12/2026)
+
+Los filtros de Mis zonas (buscador, tipo de sitio, orden y vista de lista o mapa), **guardados en la URL**:
+
+```
+/?q=concha&tipo=playa&orden=recientes&vista=mapa
+```
+
+```tsx
+const { filters, view, hasFilters, setSearch, setType, setSort, setView, clearFilters } = useSpotFilters()
+```
+
+Funciona como un `useState`, pero el valor vive en los parámetros de búsqueda de la URL (con `useSearchParams` de React Router, ver [routing.md](routing.md#parámetros-de-búsqueda-en-la-url-usesearchparams)). Así, al entrar en una zona y volver atrás, los filtros siguen puestos, y el enlace se puede guardar con los filtros.
+
+- **Valida lo que lee:** un `?tipo=rio` u `?orden=precio` escrito a mano se ignora y se usa el valor por defecto. La URL la puede cambiar cualquiera, así que no es de fiar, igual que lo que llega a la API.
+- **URL limpia:** al volver a un valor por defecto (todos los tipos, orden por nombre, lista), el parámetro se quita.
+- **`clearFilters`** quita el buscador, el tipo y el orden, pero deja la vista.
+- **`useMemo`** para el objeto `filters` y **`useCallback`** para las funciones: así no cambian en cada render y no se recalcula la lista sin necesidad.
+- **Un fallo que salió en las pruebas:** React Router aplica los cambios de la URL como una *transición* (con poca prioridad, ver más abajo). Al pulsar "Todos" y elegir enseguida otro orden, el segundo cambio partía de la URL de antes del primero y volvía a poner `tipo=roca`. Se arregló guardando el último cambio en un `useRef` (`pending`): el siguiente cambio parte siempre de él, aunque React todavía no haya pintado el anterior. Un test lo comprueba haciendo los dos cambios dentro del mismo `act()`.
+
+**`useRef`** es otro hook de React: guarda un valor que se mantiene entre renders, como `useState`, pero **cambiarlo no vuelve a pintar el componente**. Sirve justo para esto: recordar algo "por detrás" sin afectar a lo que se ve.
+
+En `HomePage` se usa junto con `useGeolocation` (para ordenar por cercanía) y con dos funciones puras de `src/utils/`: `filterAndSortSpots()` (`spotFilters.ts`) y `distanceKm()` (`geo.ts`, distancia en línea recta con la fórmula del *haversine*). La ubicación **solo se pide al elegir "Más cerca de mí"**, no al abrir la página: si se llega con `?orden=cerca` en la URL, aparece un botón "Usar mi ubicación para ordenar por cercanía", porque el navegador muestra un aviso de permiso y conviene que sea a petición del usuario.
+
 ## 6. Resumen
 
 | Hook | Para qué lo uso |
 |---|---|
 | `useState` | Buscador, modal de borrado, estado de las peticiones y de la ubicación |
 | `useEffect` | Pedir datos a la API (con limpieza) y escuchar la tecla Escape en el modal |
-| `useMemo` | Filtrar y ordenar zonas; identificar la petición actual en `useApi` |
+| `useMemo` | Filtrar y ordenar zonas; identificar la petición actual en `useApi`; las zonas del mapa del detalle |
 | `useCallback` | Funciones que son dependencias de efectos o se pasan como props |
 | `useApi` | Base genérica de los tres estados de red |
 | `useSpots`, `useSpot`, `useSpotConditions` | Datos de cada endpoint |
-| `useGeolocation` | Ubicación del dispositivo |
+| `useGeolocation` | Ubicación del dispositivo (formulario y orden por cercanía) |
+| `useSpotFilters` | Filtros de Mis zonas guardados en la URL |
+| `useRef` | El último cambio de la URL que aún no se ha pintado, en `useSpotFilters` |
 | `useContext` / `usePreferences` | Leer las preferencias globales (Context) |
 

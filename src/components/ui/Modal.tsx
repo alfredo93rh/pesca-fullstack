@@ -41,14 +41,15 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+      className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center motion-safe:animate-fade-in"
       onClick={loading ? undefined : onCancel}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-xl"
+        // Animación: en el móvil el modal sale pegado abajo y sube; en el ordenador, en el centro, crece
+        className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-xl motion-safe:animate-slide-up sm:motion-safe:animate-pop-in"
         onClick={(event) => event.stopPropagation()} // Que un clic dentro no cierre el modal
       >
         <h2 id="modal-title" className="text-lg font-bold text-slate-800 dark:text-slate-100">

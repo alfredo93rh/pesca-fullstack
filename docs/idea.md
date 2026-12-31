@@ -41,15 +41,15 @@ Los datos son orientativos y proceden de modelos meteorológicos. La aplicación
 
 ## 5. Funcionalidades opcionales
 
-Si me da tiempo, añadiré en esta fase alguna de estas mejoras:
+Si me da tiempo, añadiré en esta fase alguna de estas mejoras. Al lado de cada una, cómo ha quedado (actualizado el 31/12/2026):
 
-- **Instalación en el móvil (PWA):** que la aplicación se pueda instalar desde el navegador con su icono, como si fuera una app.
-- **Mapa para elegir la zona:** una tercera forma de indicar la ubicación, moviendo un marcador sobre un mapa (Leaflet con mapas de OpenStreetMap). También permitiría ver todas mis zonas en un mapa.
-- **Mejores horas del día:** destacar automáticamente las horas con mejores condiciones.
-- **Filtros y ordenación:** filtrar las zonas por tipo de sitio y reordenarlas arrastrándolas.
-- **Animaciones y carga diferida de páginas** para mejorar la experiencia.
-- **Tests básicos** de algunos componentes.
-- **Documentación de la API** con Swagger/OpenAPI.
+- **Instalación en el móvil (PWA):** que la aplicación se pueda instalar desde el navegador con su icono, como si fuera una app. *Pendiente: mejor después del proyecto 6, porque la caché sin conexión depende de cómo queden los datos y los usuarios.*
+- **Mapa para elegir la zona:** una tercera forma de indicar la ubicación, moviendo un marcador sobre un mapa (Leaflet con mapas de OpenStreetMap). También permitiría ver todas mis zonas en un mapa. *Hecho: en el formulario, en Mis zonas (vista de mapa) y en el detalle de cada zona.*
+- **Mejores horas del día:** destacar automáticamente las horas con mejores condiciones. *Hecho: tarjeta "Mejores horas para pescar", con el amanecer y el atardecer.*
+- **Filtros y ordenación:** filtrar las zonas por tipo de sitio y reordenarlas arrastrándolas. *Hecho el filtro por tipo y el orden (nombre, más recientes, más cerca). Ordenarlas arrastrándolas queda para después del proyecto 6, porque el orden hay que guardarlo en la base de datos.*
+- **Animaciones y carga diferida de páginas** para mejorar la experiencia. *Hecho las dos.*
+- **Tests básicos** de algunos componentes. *Hecho, y más que básicos: 226 tests del backend y del frontend.*
+- **Documentación de la API** con Swagger/OpenAPI. *Hecho.*
 
 ## 6. Datos y persistencia en esta fase
 

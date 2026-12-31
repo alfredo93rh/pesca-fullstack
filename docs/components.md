@@ -18,11 +18,18 @@ src/components/
 │   ├── FormField.tsx
 │   ├── Loader.tsx
 │   └── Modal.tsx
+├── map/          Mapas con Leaflet y OpenStreetMap (se cargan aparte, ver apartado 11)
+│   ├── index.ts           Carga diferida (React.lazy) de los dos mapas
+│   ├── LocationPickerMap.tsx
+│   ├── MapSuspense.tsx
+│   ├── mapConfig.ts
+│   └── SpotsMap.tsx
 ├── spots/        Componentes de las zonas de pesca
 │   ├── SpotCard.tsx
 │   ├── SpotForm.tsx
 │   └── SpotList.tsx
 └── conditions/   Componentes de las condiciones y el índice de pesca
+    ├── BestHoursCard.tsx
     ├── ConditionsPanel.tsx
     ├── FishingIndexBadge.tsx
     ├── FishingIndexCard.tsx
@@ -64,7 +71,10 @@ SpotList ──> SpotCard (una por zona)
 SpotConditionsSection ──┬──> Loader          (cargando)
                         ├──> ErrorMessage    (error)
                         ├──> FishingIndexCard ──> Card + FishingIndexBadge
-                        └──> ConditionsPanel  ──> Card
+                        ├──> ConditionsPanel  ──> Card
+                        ├──> BestHoursCard    ──> Card
+                        ├──> TideCard         ──> Card
+                        └──> HourlyForecast   ──> Card
 ```
 
 **b) La prop `children`:** el componente no sabe qué va a contener, solo lo envuelve. Por ejemplo `Card` pone el fondo blanco, los bordes y la sombra, y dentro va lo que se le pase:
@@ -177,6 +187,7 @@ Tarjeta de una zona en la lista: nombre, tipo (Playa, Espigón, Roca) y las nota
 | Prop | Tipo |
 |---|---|
 | `spot` | `Spot` |
+| `distanceKm` | `number \| null` (opcional): distancia hasta el usuario. Si se conoce, la tarjeta dice "a 3,2 km" (bonus "Filtros y ordenación") |
 
 ### SpotList
 
@@ -185,9 +196,24 @@ Lista de zonas: pinta una `SpotCard` por zona. En el móvil va en una columna, e
 | Prop | Tipo | Para qué |
 |---|---|---|
 | `spots` | `Spot[]` | Zonas a mostrar |
+| `distances` | `Record<string, number>` (opcional) | Distancia hasta el usuario de cada zona, por su `id`, cuando se ordena por cercanía |
 | `emptyMessage` | `string` (opcional) | Mensaje si no hay zonas |
 
-Se usa en la página de inicio con dos mensajes distintos: "Todavía no tienes zonas…" si no hay ninguna, o "Ninguna zona coincide con la búsqueda" si el buscador no encuentra nada.
+Se usa en la página de inicio con dos mensajes distintos: "Todavía no tienes zonas…" si no hay ninguna, o "Ninguna zona coincide con los filtros" si el buscador o el filtro por tipo no encuentran nada.
+
+### Filtros de Mis zonas (bonus, 31/12/2026)
+
+La página de inicio tiene, encima de la lista:
+
+- **Buscador** por nombre, que no distingue mayúsculas ni tildes ("espigon" encuentra "Espigón").
+- **Ordenar por:** nombre (A-Z), más recientes o **más cerca de mí**. Con esta última, la app pide la ubicación del dispositivo, ordena por distancia en línea recta y cada tarjeta dice a cuánto está ("a 77 km"). Si no se da permiso, lo explica y ordena por nombre.
+- **Lista / Mapa**.
+- **Tipo de sitio:** Todos, Playa, Espigón o Roca. En el móvil, si no caben, se deslizan en horizontal.
+- **Cuántas zonas se ven** ("2 de 3 zonas") y **Quitar filtros**.
+
+Los botones de tipo y de vista son grupos de botones con `aria-pressed` (un lector de pantalla dice cuál está elegido) dentro de un `role="group"` con nombre ("Tipo de sitio", "Vista"). El contador lleva `aria-live="polite"`, así un lector de pantalla lee el nuevo número cuando cambia. Los filtros se guardan en la URL con el custom hook `useSpotFilters` ([hooks.md](hooks.md#usespotfilters-tercer-custom-hook-bonus-31122026)), y el mapa muestra las mismas zonas que la lista.
+
+**Ordenar arrastrando (drag & drop)** queda para después del proyecto 6: el orden personal hay que guardarlo, y ahora las zonas se reinician cada vez que Vercel arranca la función. Tiene su tarjeta en el Backlog.
 
 ### SpotForm
 
@@ -251,9 +277,25 @@ Previsión de las **próximas 24 horas** (la primera es "Ahora"):
 | Prop | Tipo |
 |---|---|
 | `hours` | `ConditionsSnapshot[]` |
+| `bestWindows` | `BestHoursWindow[]` (opcional): las mejores horas. Las horas que caen dentro de una franja salen con **borde verde** y el texto "Buena hora", y encima de la lista aparece la leyenda |
 | `className` | `string` (opcional): clases extra para colocarla en la cuadrícula del detalle |
 
 El viento se muestra en la unidad elegida en Ajustes. Los límites son los mismos que usa el índice de pesca en el backend para "mala"; están copiados en el componente con un comentario, así que si se cambian en un lado hay que cambiarlos en el otro.
+
+### BestHoursCard
+
+> Añadido después de la entrega (31/12/2026, bonus "Mejores horas del día").
+
+Tarjeta **"Mejores horas para pescar"**. Muestra las franjas que calcula el backend ([design.md](design.md#82-mejores-horas-del-día-bonus-31122026)): cada una con su horario ("19:00 – 22:00", o "mañana 07:00 – 10:00"), su valoración en una etiqueta de color (*Muy buena*, *Buena* o *Aceptable*) y sus motivos como pequeñas etiquetas ("Marea subiendo", "Atardecer"…). Debajo, el **próximo atardecer y amanecer**, por orden de hora. Si no hay ninguna hora buena, lo explica en un aviso ámbar.
+
+| Prop | Tipo |
+|---|---|
+| `bestHours` | `BestHours`: las franjas (`windows`) y la puntuación máxima |
+| `daylight` | `Daylight[]`: amanecer y atardecer de hoy y mañana |
+| `now` | `string`: hora actual de la zona, para escribir "mañana" en lo que sea del día siguiente |
+| `className` | `string` (opcional) |
+
+La hora "mañana 07:00" la escribe `formatRelativeHour()`, una función nueva de `utils/format.ts`. En el detalle va justo después del índice de pesca y las condiciones, ocupando todo el ancho.
 
 ### TideCard
 
@@ -280,7 +322,7 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 | Cargando | `Loader` "Consultando las condiciones…" |
 | Error | `ErrorMessage` con el botón **Reintentar** |
 | La ubicación no está en la costa (`NO_MARINE_DATA`) | Aviso y botón **Corregir la ubicación**, sin Reintentar (daría el mismo resultado) |
-| Datos | `FishingIndexCard` + `ConditionsPanel` + `TideCard` (si hay datos de marea) + `HourlyForecast` |
+| Datos | `FishingIndexCard` + `ConditionsPanel` + `BestHoursCard` + `TideCard` (si hay datos de marea) + `HourlyForecast` |
 
 | Prop | Tipo |
 |---|---|
@@ -288,7 +330,7 @@ Es el único componente de esta carpeta que **pide datos a la API**: usa el cust
 
 Debajo de los datos muestra la **hora de la consulta** ("Actualizado a las 13:15"), en la zona horaria de la zona de pesca, igual que la previsión y la marea, un botón **Actualizar** que vuelve a pedirlos y la fuente, **Open-Meteo**, con enlace a su web: sus condiciones de uso (licencia CC BY 4.0) piden citarla.
 
-**Colocación en el ordenador:** reparte las tarjetas en una cuadrícula de 5 columnas (`lg:grid-cols-5`): el índice ocupa 2 y las condiciones 3 en la misma fila; la marea y la previsión, las 5. Para eso `FishingIndexCard`, `ConditionsPanel`, `TideCard` y `HourlyForecast` aceptan una prop opcional `className` que se pasa a su `Card` (por ejemplo `lg:col-span-2`). En el móvil y la tablet van una debajo de otra, en el mismo orden.
+**Colocación en el ordenador:** reparte las tarjetas en una cuadrícula de 5 columnas (`lg:grid-cols-5`): el índice ocupa 2 y las condiciones 3 en la misma fila; las mejores horas, la marea y la previsión, las 5. Para eso `FishingIndexCard`, `ConditionsPanel`, `TideCard` y `HourlyForecast` aceptan una prop opcional `className` que se pasa a su `Card` (por ejemplo `lg:col-span-2`). En el móvil y la tablet van una debajo de otra, en el mismo orden.
 
 La página de detalle solo lo pinta cuando la zona ya se ha cargado. Así, si la zona no existe, no se piden sus condiciones.
 
@@ -301,7 +343,7 @@ No son componentes, pero los componentes las usan para mostrar los datos:
 | `location.ts` | Interpreta la ubicación pegada (coordenadas, grados y minutos, enlaces de Google Maps) y crea el enlace al mapa |
 | `spotValidation.ts` | Reglas de validación del formulario de zonas |
 | `labels.ts` | Textos para el usuario a partir de los valores de la API (`espigon` → "Espigón", `buena` → "Buena", `baja` → "bajando") |
-| `format.ts` | Números con coma decimal, grados a punto cardinal, velocidad del viento en km/h o nudos y hora de un texto ISO |
+| `format.ts` | Números con coma decimal, grados a punto cardinal, velocidad del viento en km/h o nudos, hora de un texto ISO y hora con "mañana" si es del día siguiente (`formatRelativeHour`) |
 | `errors.ts` | Convierte cualquier error en un mensaje para el usuario y obtiene su código |
 
 Que los textos estén en un solo sitio facilita cambiarlos y, en el futuro, traducir la app.
@@ -325,6 +367,98 @@ Que los textos estén en un solo sitio facilita cambiarlos y, en el futuro, trad
 
 Todos los componentes tienen clases `dark:` de Tailwind (por ejemplo `bg-white dark:bg-slate-800`), que se aplican cuando el usuario elige el tema oscuro en Ajustes. Se explica en `docs/context.md`.
 
-## 10. Pendiente
+## 10. Animaciones (bonus, 31/12/2026)
 
-- Usar la marea como factor del índice de pesca (por ejemplo, "marea subiendo: favorable").
+Transiciones cortas para que la app se sienta más fluida, sin hacerla más lenta: todas duran entre 0,2 y 0,3 segundos.
+
+### 10.1 Cómo están hechas
+
+Con CSS, sin ninguna librería. En `src/index.css`, dentro de `@theme`, se definen cuatro animaciones con `@keyframes` (los pasos de la animación: de dónde a dónde va). Tailwind 4 convierte cada variable `--animate-…` en una clase:
+
+| Clase | Qué hace | Dónde se usa |
+|---|---|---|
+| `animate-fade-in` | Aparece poco a poco (de transparente a visible) | Cambio de página, fondo oscuro del modal, mensajes de error y "Cargando…" |
+| `animate-fade-up` | Aparece subiendo 8 px | Tarjetas de Mis zonas, tarjetas del detalle y mensaje "Zona creada correctamente" |
+| `animate-pop-in` | Aparece creciendo un poco | El modal en el ordenador (sale en el centro) |
+| `animate-slide-up` | Sube 24 px desde abajo | El modal en el móvil (sale pegado al borde inferior) |
+
+Además:
+
+- **Efecto cascada:** las tarjetas de Mis zonas aparecen una detrás de otra, 50 ms después de la anterior (`style={{ animationDelay }}` en `SpotList`). Con un tope de 300 ms, para que con muchas zonas las últimas no tarden en verse. En el detalle pasa lo mismo con las cinco tarjetas de condiciones, con 60 ms entre cada una (`[animation-delay:60ms]`, una clase de Tailwind con valor libre).
+- **"Cargando…" con retraso:** aparece a los 150 ms. Si los datos llegan antes, no se llega a ver y no hay un parpadeo de "Cargando…" que desaparece al momento.
+- **Tarjetas de zona:** al pasar el ratón suben un poco (`hover:-translate-y-0.5`) además de ganar sombra.
+- **Cambio de página:** el contenido nuevo aparece poco a poco. Funciona porque la barrera de errores del `Layout` tiene `key={pathname}`: al cambiar de dirección, React crea de nuevo lo que hay dentro y la animación se repite.
+
+### 10.2 Accesibilidad: "reducir movimiento"
+
+Algunas personas tienen activada en su sistema la opción **reducir movimiento** (en Windows: *Configuración → Accesibilidad → Efectos visuales → Efectos de animación*; también existe en Android, iOS y macOS), porque las animaciones les marean o les distraen. La app la respeta:
+
+- Todas las clases de animación van con el prefijo `motion-safe:` (`motion-safe:animate-fade-up`). Tailwind lo convierte en `@media (prefers-reduced-motion: no-preference)`: la animación solo se aplica si el usuario **no** ha pedido reducir el movimiento. Lo mismo con el giro del indicador de carga, el pequeño encogimiento de los botones al pulsarlos y el movimiento de las tarjetas.
+- Lo que se hace desde JavaScript también: el desplazamiento suave hasta arriba cuando falla al guardar el formulario usa `scrollBehavior()` (`src/utils/motion.ts`), que lee la misma preferencia con `matchMedia`.
+
+Con la opción activada, todo aparece directamente, sin animación, y la app funciona igual.
+
+## 11. Mapas (bonus, 31/12/2026)
+
+Los mapas usan **Leaflet**, la librería de mapas web más conocida, y **react-leaflet**, que la convierte en componentes de React (`<MapContainer>`, `<TileLayer>`, `<Marker>`, `<Popup>`). Las imágenes del mapa son de **OpenStreetMap**, un mapa libre hecho por voluntarios: se pueden usar gratis en proyectos pequeños citando su autoría, por eso aparece "© OpenStreetMap" en una esquina.
+
+### LocationPickerMap
+
+Mapa del formulario para elegir la ubicación ([forms.md](forms.md#34-elegir-en-el-mapa-bonus-31122026)). Un toque pone la chincheta y la chincheta se puede arrastrar.
+
+| Prop | Tipo |
+|---|---|
+| `value` | `ParsedLocation \| null`: el punto que hay en el campo de ubicación (o ninguno) |
+| `onChange` | `(location: ParsedLocation) => void`: se llama con el punto elegido, ya redondeado a 5 decimales |
+
+Por dentro tiene dos componentes pequeños que no pintan nada y usan hooks de react-leaflet: `ClickHandler` (con `useMapEvents`, escucha los clics) y `FollowValue` (con `useMap`, mueve el mapa cuando el punto cambia desde fuera).
+
+### SpotsMap
+
+Mapa con una chincheta por zona; al tocarla se ve el nombre, el tipo y el enlace **Ver zona →**. El encuadre se ajusta solo para que se vean todas (`fitBounds`). Se usa en dos sitios:
+
+- **Mis zonas**, en la vista de mapa (botones **Lista / Mapa**). Muestra las mismas zonas que la lista, también con el buscador.
+- **El detalle de una zona**, con una sola chincheta y sin el enlace, para ver dónde está.
+
+| Prop | Tipo |
+|---|---|
+| `spots` | `Spot[]` |
+| `showLinks` | `boolean` (opcional, `true` por defecto): el enlace "Ver zona" del cartel |
+| `className` | `string` (opcional): la altura del mapa |
+
+En el detalle, la lista `[spot]` se crea con `useMemo`. Si fuera un array nuevo en cada render, el mapa volvería a centrarse en la zona cada vez que la página se pinta, aunque el usuario lo hubiera movido.
+
+### Detalles comunes (`mapConfig.ts` y `MapSuspense`)
+
+- **Carga diferida:** `index.ts` exporta los dos mapas con `React.lazy`, igual que las páginas. Leaflet y su CSS (unos 168 kB) **solo se descargan la primera vez que se abre un mapa**. Mientras, `MapSuspense` enseña un recuadro del mismo tamaño con "Cargando mapa…", para que la página no salte cuando aparece.
+- **Chincheta propia:** Leaflet trae una chincheta de imagen, pero con Vite sus archivos no se encuentran sin más configuración (es un problema conocido). Se ha dibujado una con SVG dentro de la propia página (`divIcon`), con los colores de la app.
+- **Zoom:** con los botones + y −, con la **rueda del ratón** (`scrollWheelZoom`) y con dos dedos en el móvil. En la primera versión la rueda estaba desactivada, para que al bajar por la página no se hiciera zoom sin querer al pasar por encima del mapa, pero resultaba incómodo tener que usar solo los botones. Ahora la rueda hace zoom cuando el ratón está sobre el mapa; para desplazar la página basta con poner el ratón fuera de él.
+- **Encima de todo, no:** Leaflet pone a sus capas `z-index` altos (400 y más), y el mapa se pintaba por encima de la cabecera al desplazar la página. El contenedor lleva la clase `isolate` de Tailwind (`isolation: isolate`), que encierra esos `z-index` dentro del mapa.
+- **Tema oscuro:** los mapas de OpenStreetMap solo existen en claro. En `index.css`, con el tema oscuro se aplica a las imágenes del mapa un filtro que invierte los colores y gira el tono 180°: el fondo pasa a oscuro y el agua sigue siendo azul.
+
+### Licencias y condiciones de uso
+
+El mapa usa tres piezas distintas, cada una con su autor y su licencia:
+
+| Pieza | Qué hace | Autor | Licencia |
+|---|---|---|---|
+| **Leaflet** 1.9.4 | Dibuja el mapa en el navegador: zoom, arrastrar, chinchetas y carteles | Volodymyr Agafonkin (Ucrania), desde 2011 | **BSD-2-Clause**: libre y muy permisiva. Se puede usar, modificar y vender, también en una app comercial, manteniendo el aviso de copyright |
+| **react-leaflet** 5.0 | Convierte Leaflet en componentes de React (`MapContainer`, `Marker`, `Popup`…) | Paul Le Cam | **Hippocratic License 2.1** (desde la versión 3.0; las anteriores eran MIT) |
+| **OpenStreetMap** | Los datos del mapa (costa, calles, playas…) y las imágenes que carga la app | Voluntarios de todo el mundo; los servidores los mantiene la OpenStreetMap Foundation con donaciones | Datos: **ODbL**, libre citando la fuente. Imágenes de `tile.openstreetmap.org`: su **política de uso** |
+
+**La licencia de react-leaflet no es open source "oficial".** La Hippocratic License es una licencia de *fuente ética* (*Ethical Source*): permite usar y modificar el código gratis, también en proyectos comerciales, pero prohíbe usarlo para actividades que vulneren los derechos humanos. La definición de open source de la OSI (la organización que decide qué licencias lo son) no permite poner límites a quién o para qué se usa un programa, así que esta licencia no cumple esa definición. Para este proyecto no hay ningún problema. Si algún día la app se vuelve comercial, conviene leer la licencia entera; si no convence, react-leaflet es una capa fina y los dos mapas se podrían reescribir con Leaflet directamente, que es BSD.
+
+**La política de uso de las imágenes de OpenStreetMap.** Los datos son gratis, pero los servidores no: los pagan donaciones. Las condiciones que afectan a la app son:
+
+- **Citar la autoría:** por eso el mapa muestra "© OpenStreetMap" con un enlace a su página de derechos de autor (`TILE_ATTRIBUTION` en `mapConfig.ts`).
+- **Nada de uso intensivo** sin permiso previo, como una app con muchos usuarios que cargue las imágenes de sus servidores.
+- **Enviar la cabecera `Referer`:** si no llega, OpenStreetMap bloquea la petición (error 403). La cabecera `Referrer-Policy: strict-origin-when-cross-origin` que se añadió en `vercel.json` ([api.md](api.md#cabeceras-de-seguridad)) envía el dominio de la app, así que cumple. Con `no-referrer`, los mapas se quedarían en blanco en producción.
+- **Nada de uso sin conexión:** no se permite guardar zonas del mapa para verlas sin cobertura. Esto hay que tenerlo en cuenta cuando se haga la **PWA**: con estos servidores, el mapa no podrá funcionar sin conexión.
+
+**Si la app crece**, habría que pasar a un proveedor de mapas con plan propio (por ejemplo, MapTiler o Stadia Maps, que usan los mismos datos de OpenStreetMap) o a un servidor de mapas propio. Basta con cambiar `TILE_URL` y `TILE_ATTRIBUTION` en `src/components/map/mapConfig.ts`: la dirección de las imágenes está en un solo sitio, como recomienda la propia política de OpenStreetMap.
+
+Fuentes: [licencia de Leaflet](https://github.com/Leaflet/Leaflet/blob/main/LICENSE), [licencia de react-leaflet](https://github.com/PaulLeCam/react-leaflet/blob/master/LICENSE.md), [política de uso de las imágenes de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) y [preguntas legales de la OpenStreetMap Foundation](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ).
+
+## 12. Pendiente
+
+- ~~Usar la marea como factor del índice de pesca~~: la marea subiendo ya cuenta en las **mejores horas del día** ([BestHoursCard](#besthourscard)). En el índice de la hora actual sigue sin contar.

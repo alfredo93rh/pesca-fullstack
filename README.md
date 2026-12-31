@@ -2,7 +2,7 @@
 
 > Nombre provisional. El nombre definitivo de la aplicación está por decidir.
 
-Aplicación web para pescadores de costa: guarda tus zonas de pesca y consulta en cada una el oleaje, el viento, la presión y la temperatura, tanto en el momento actual como en la previsión por horas. Diseñada sobre todo para usarse desde el móvil.
+Aplicación web para pescadores de costa: guarda tus zonas de pesca y consulta en cada una el oleaje, el viento, la presión, la temperatura y la marea, tanto en el momento actual como en la previsión por horas, con un índice de pesca orientativo y las mejores horas del día para ir. Las zonas se pueden ver en una lista con filtros o en un mapa. Diseñada sobre todo para usarse desde el móvil.
 
 Proyecto de la **Fase 5: integración y despliegue de una aplicación fullstack** con React, TypeScript, Tailwind CSS, Node.js y Express.
 
@@ -17,9 +17,10 @@ Proyecto de la **Fase 5: integración y despliegue de una aplicación fullstack*
 
 | Parte | Tecnologías |
 |---|---|
-| Frontend | React, TypeScript, Tailwind CSS, React Router, Vite |
+| Frontend | React, TypeScript, Tailwind CSS, React Router, Vite, Leaflet (mapas de OpenStreetMap) |
 | Backend | Node.js, Express, TypeScript |
 | Datos meteorológicos | [Open-Meteo](https://open-meteo.com/) (API pública y gratuita) |
+| Tests | Vitest, React Testing Library, supertest |
 | Organización | Kanban en Trello |
 | Despliegue | Vercel |
 
@@ -55,6 +56,8 @@ npm run dev
 | `npm run dev:api` | Arranca solo el backend (Express) |
 | `npm run build` | Comprueba los tipos y genera la versión de producción |
 | `npm run lint` | Revisa el código con ESLint |
+| `npm test` | Ejecuta los tests automáticos (Vitest y React Testing Library) |
+| `npm run test:watch` | Ejecuta los tests cada vez que se guarda un archivo |
 | `npm run preview` | Sirve la versión de producción en local |
 
 ## Estructura del proyecto

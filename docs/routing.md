@@ -78,6 +78,24 @@ Todas las rutas están dentro de una ruta "padre" que solo tiene `element={<Layo
 
 En "Mis zonas" se usa la opción `end` para que solo se marque como activa en `/` exacta, y no en todas las rutas que empiezan por `/`.
 
+### Parámetros de búsqueda en la URL (`useSearchParams`)
+
+Además de la ruta, la URL puede llevar **parámetros de búsqueda**: lo que va detrás de `?`. Mis zonas los usa para guardar cómo está viendo el usuario la lista:
+
+| Parámetro | Ejemplo | Qué guarda |
+|---|---|---|
+| `vista` | `/?vista=mapa` | Ver las zonas en el mapa en lugar de en la lista (bonus "Mapa") |
+| `q` | `/?q=concha` | El texto del buscador (bonus "Filtros") |
+| `tipo` | `/?tipo=playa` | Solo las zonas de ese tipo: `playa`, `espigon` o `roca` |
+| `orden` | `/?orden=recientes` | El orden: `recientes` o `cerca` (por nombre, si no está) |
+
+Se leen y se cambian con el hook `useSearchParams()` de React Router, que funciona como `useState` pero guarda el valor en la URL. En Mis zonas se usa a través de un custom hook propio, `useSpotFilters` ([hooks.md](hooks.md#usespotfilters-tercer-custom-hook-bonus-31122026)). Ventajas frente a `useState`:
+
+- **Al volver atrás** desde una zona se vuelve a la misma vista, porque la vista va en la dirección.
+- **Se puede guardar o compartir** el enlace con la vista ya elegida.
+
+Al cambiar de vista se usa `{ replace: true }`, para que cada cambio no cree una entrada nueva en el historial: el botón "atrás" del navegador lleva a la página anterior, no a la vista anterior. Los valores que no se conocen (`?vista=otra`) se ignoran y se muestra la lista.
+
 ## 5. Página 404
 
 `NotFoundPage` se muestra en cualquier ruta que no exista, por ejemplo `/pescados`. Enseña la dirección que se ha pedido (con el hook `useLocation()`) y un botón para volver al inicio.
@@ -146,6 +164,8 @@ Sin hacer nada, React lanzaría un error y la pantalla se quedaría **en blanco*
 | Ajustes y 404 | Dentro del archivo principal | 1,6 kB y 0,7 kB, al entrar en ellas |
 
 La primera carga baja unos **21 kB (un 7 %)**. Es una mejora pequeña, y lo esperado: la app tiene pocas páginas y casi todo el peso es de React y React Router, que hacen falta siempre. La ventaja se notará más a medida que la app crezca (el mapa, el diario de capturas…): cada página nueva no hará más pesada la primera carga.
+
+**Así fue con el mapa (31/12/2026):** Leaflet, la librería de mapas, ocupa 153 kB (45 kB comprimido) y su CSS 15 kB, más que todas las páginas juntas. Los componentes de mapa también se cargan con `React.lazy` (`src/components/map/index.ts`), así que Leaflet **solo se descarga la primera vez que se abre un mapa**: no al entrar en la app ni al ver la lista de zonas. Ver [components.md](components.md#11-mapas-bonus-31122026).
 
 Las pruebas están en [testing.md](testing.md#8-carga-diferida-de-las-páginas-bonus-30122026).
 

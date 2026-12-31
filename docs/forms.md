@@ -94,6 +94,19 @@ En cuanto el texto se entiende, aparece debajo la ubicación interpretada y el e
 
 El enlace lleva `target="_blank"` (pestaña nueva) y `rel="noopener noreferrer"` (por seguridad: la página abierta no puede controlar la nuestra).
 
+### 3.4 Elegir en el mapa (bonus, 31/12/2026)
+
+Tercera forma de indicar la ubicación, para cuando no se está en el sitio ni se tiene a mano Google Maps. El botón **Elegir en el mapa** abre un mapa debajo del campo:
+
+- **Un toque (o clic) en el mapa** pone la chincheta en ese punto.
+- **La chincheta se puede arrastrar** para afinar.
+- En los dos casos, las coordenadas se **escriben en el campo de ubicación**, igual que con el GPS. El campo sigue siendo la única fuente de lo que se guarda: la validación, la vista previa y el envío no cambian.
+- **Y al revés:** si se pulsa "Usar mi ubicación actual" o se pega una ubicación con el mapa abierto, el mapa se mueve hasta ese punto.
+
+El mapa empieza **cerrado**, por dos motivos: el formulario sigue siendo corto, y no se descarga Leaflet ni las imágenes del mapa si no se usan. El botón lleva `aria-expanded` y `aria-controls`, para que un lector de pantalla diga si el mapa está abierto. El mapa no se puede manejar bien con el teclado ni con un lector de pantalla; para esas personas siguen estando el GPS y el campo de texto.
+
+El componente es `LocationPickerMap`, explicado en [components.md](components.md#11-mapas-bonus-31122026).
+
 ## 4. Validación
 
 Las reglas están en `validateSpotForm()` (`src/utils/spotValidation.ts`) y son las mismas que comprueba el backend:

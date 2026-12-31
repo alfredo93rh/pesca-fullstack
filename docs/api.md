@@ -110,6 +110,7 @@ Devuelve la lista de todas las zonas.
     "longitude": -0.322,
     "type": "espigon",
     "waterType": "mar",
+    "notes": "Zona de ejemplo. En el Mediterráneo la marea apenas se nota.",
     "createdAt": "2026-12-23T14:23:11.921Z",
     "updatedAt": "2026-12-23T14:23:11.921Z"
   }
@@ -134,6 +135,7 @@ Devuelve una zona por su `id`.
   "longitude": -0.322,
   "type": "espigon",
   "waterType": "mar",
+  "notes": "Zona de ejemplo. En el Mediterráneo la marea apenas se nota.",
   "createdAt": "2026-12-23T14:23:11.921Z",
   "updatedAt": "2026-12-23T14:23:11.921Z"
 }
@@ -335,6 +337,22 @@ El backend consulta a la vez la API meteorológica y la API marina de Open-Meteo
     "range": 0.29,
     "significant": false
   },
+  "bestHours": {
+    "maxScore": 5,
+    "windows": [
+      {
+        "start": "2026-12-23T16:00",
+        "end": "2026-12-23T19:00",
+        "rating": "muy buena",
+        "score": 4,
+        "reasons": ["Mar y viento tranquilos", "Atardecer", "Presión bajando suavemente"]
+      }
+    ]
+  },
+  "daylight": [
+    { "date": "2026-12-23", "sunrise": "2026-12-23T08:13", "sunset": "2026-12-23T17:43" },
+    { "date": "2026-12-24", "sunrise": "2026-12-24T08:13", "sunset": "2026-12-24T17:44" }
+  ],
   "source": "open-meteo"
 }
 ```
@@ -360,10 +378,16 @@ El backend consulta a la vez la API meteorológica y la API marina de Open-Meteo
 | `tide.events[].change` | Metros que sube (pleamar) o baja (bajamar) el agua desde la marea anterior. Es el dato que muestra la app |
 | `tide.range` | Diferencia en m entre el nivel más alto y el más bajo de las próximas 24 horas |
 | `tide.significant` | `false` si la diferencia es de menos de 30 cm (la marea apenas se nota, como en el Mediterráneo) |
+| `bestHours.windows` | Mejores horas para pescar de las próximas 24 horas: como mucho 3 franjas, por orden de hora. Vacío si el mar o el viento están mal todo el día |
+| `bestHours.windows[].start` / `end` | Hora local en que empieza la franja y en que termina (la última hora más una) |
+| `bestHours.windows[].rating` | `muy buena` (4 o 5 puntos), `buena` (3) o `aceptable` (2, solo si no hay nada mejor) |
+| `bestHours.windows[].score` | Puntuación de la mejor hora de la franja, de 0 a `bestHours.maxScore` (5) |
+| `bestHours.windows[].reasons` | Qué la hace buena: `Mar y viento tranquilos`, `Marea subiendo`, `Amanecer`, `Atardecer`, `Presión bajando suavemente`… |
+| `daylight` | Amanecer y atardecer (hora local, aproximada al minuto) de los días de la previsión, normalmente hoy y mañana |
 
 **Unidades:** temperaturas en °C, presión en hPa, viento y rachas en km/h, direcciones en grados (de dónde viene el viento o el oleaje; 0° = norte), precipitación en mm, altura de ola en metros y periodo de ola en segundos.
 
-Los criterios del índice de pesca están explicados en [design.md](design.md#8-índice-de-pesca-orientativo), y el cálculo de la marea en [design.md](design.md#81-marea). La marea es orientativa y no sirve para navegar.
+Los criterios del índice de pesca están explicados en [design.md](design.md#8-índice-de-pesca-orientativo), el cálculo de la marea en [design.md](design.md#81-marea) y el de las mejores horas en [design.md](design.md#82-mejores-horas-del-día-bonus-31122026). La marea es orientativa y no sirve para navegar.
 
 **Respuestas de error**
 
