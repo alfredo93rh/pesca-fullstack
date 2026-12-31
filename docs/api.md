@@ -12,6 +12,7 @@ API REST del backend (Express). Gestiona las zonas de pesca y devuelve las condi
 | **Versión** | `v1`, incluida en la URL |
 | **Autenticación** | No tiene (mejora futura: usuarios) |
 | **Cabecera `X-Powered-By`** | Desactivada: la API no dice que usa Express. Ver [Cabeceras de seguridad](#cabeceras-de-seguridad) |
+| **Cabeceras de seguridad** | `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`, añadidas por Vercel (`vercel.json`). Ver [Cabeceras de seguridad](#cabeceras-de-seguridad) |
 | **Documentación interactiva** | [`/api/docs`](https://pesca-fullstack.vercel.app/api/docs) (Swagger UI) y la especificación en [`/api/v1/openapi.json`](https://pesca-fullstack.vercel.app/api/v1/openapi.json). Ver [más abajo](#documentación-interactiva-con-swagger-bonus) |
 
 ### Resumen de endpoints
@@ -434,7 +435,26 @@ app.disable('x-powered-by')
 
 **Por qué:** es una recomendación de la propia guía de seguridad de Express y de OWASP. Ocultarla **no corrige ninguna vulnerabilidad**: si Express tuviera un fallo, seguiría ahí. Lo que hace es no regalar información. Un atacante que busca servidores con una versión vulnerable de Express tendría que averiguarlo por otros medios, en lugar de leerlo directamente en la respuesta. Es la idea de **reducir la información expuesta**, una medida más dentro de la defensa en profundidad, no un sustituto de mantener las dependencias actualizadas.
 
-**Lo que queda:** Vercel añade sus propias cabeceras (`server: Vercel`, `x-vercel-id`…), que forman parte de la plataforma y no se pueden quitar desde la app. Además, ya añade `Strict-Transport-Security`, que obliga al navegador a usar siempre HTTPS.
+### Cabeceras de la plataforma
+
+Vercel añade sus propias cabeceras (`server: Vercel`, `x-vercel-id`…), que forman parte de la plataforma y no se pueden quitar desde la app. Además, ya añade `Strict-Transport-Security` (HSTS), que obliga al navegador a usar siempre HTTPS.
+
+### Cabeceras añadidas en `vercel.json` (31/12/2026)
+
+Salieron en una revisión rápida de las cabeceras de producción. Están en el apartado `headers` de `vercel.json` (ver [deployment.md](deployment.md#22-verceljson)), así que Vercel las añade a **todas** las respuestas: la web, los archivos de `assets/` y la API.
+
+| Cabecera | Valor | Qué evita |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | Que el navegador "adivine" el tipo de un archivo. Sin ella, un archivo que el servidor manda como texto podría acabar ejecutándose como JavaScript si su contenido lo parece. Con `nosniff`, el navegador respeta siempre el `Content-Type` |
+| `X-Frame-Options` | `DENY` | Que otra web meta la app dentro de la suya con un `<iframe>`. Es la base del **clickjacking**: la web atacante pone la app invisible encima de un botón suyo, y el usuario cree que pulsa una cosa cuando en realidad pulsa, por ejemplo, "Borrar zona". La app nunca se usa dentro de otra web, así que se prohíbe del todo |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Que, al salir de la app hacia otra web, se envíe la dirección completa de la página en la que estaba el usuario. Con este valor, a otras webs solo les llega el dominio (`https://pesca-fullstack.vercel.app`), sin la ruta ni los parámetros, y nada si se pasa de HTTPS a HTTP |
+
+**Por qué en `vercel.json` y no en Express:** así cubren también la web y los archivos estáticos, que no pasan por Express. Por eso no aparecen en local con `npm run dev`; solo en Vercel.
+
+### Lo que queda para la auditoría completa
+
+- **`Content-Security-Policy` (CSP):** es la cabecera que dice al navegador de qué sitios puede cargar scripts, estilos o imágenes, y la defensa más fuerte contra XSS. Es más delicada: una regla demasiado estricta rompe la app (Swagger carga sus archivos de jsDelivr y usa un script dentro del HTML). Se configurará en la **auditoría de seguridad completa**, al terminar el proyecto 6, cuando se sepa todo lo que carga la app con la base de datos.
+- **`Permissions-Policy`:** limita qué funciones del navegador puede usar la página (cámara, micrófono, ubicación…). Hay que dejar la ubicación permitida, porque la usa el botón "Usar mi ubicación". También queda para la auditoría.
 
 ## Cómo probar la API
 

@@ -224,3 +224,43 @@ Después de desactivar la cabecera ([api.md](api.md#cabeceras-de-seguridad)):
 
 Para comprobarlo a mano: `curl -I https://pesca-fullstack.vercel.app/api/v1/health` muestra las cabeceras de la respuesta. Antes aparecía `x-powered-by: Express`; ahora no.
 
+## 12. Comprobaciones rápidas de seguridad (31/12/2026)
+
+Tres revisiones que no dependen de la base de datos, hechas antes de la **auditoría de seguridad completa**, que se hará al terminar el proyecto 6 (tarjeta en el Backlog de Trello).
+
+### 12.1 Dependencias con fallos conocidos (`npm audit`)
+
+`npm audit` compara las versiones instaladas de cada librería con una base de datos pública de vulnerabilidades.
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | `npm audit` | 2 vulnerabilidades **moderadas**: `minimatch` 11.0.22 (consumo excesivo de CPU y de memoria con ciertos patrones) y `@isaacs/nonrecursive-glob-match` 1.1.10, que usa `minimatch` |
+| 2 | `npm ls minimatch` | Solo la usan **ESLint** y `typescript-eslint`, herramientas de desarrollo |
+| 3 | `npm audit --omit=dev` (solo lo que va a producción) | **0 vulnerabilidades**: el fallo no llega a la app publicada |
+| 4 | Arreglo: `package-lock.json` con `minimatch` 11.0.31 y `@isaacs/nonrecursive-glob-match` 1.1.14 | Cambian solo esas dos entradas del archivo |
+| 5 | `npm ci`, `npm audit`, `npm run lint` y `npm run build` después del arreglo | 0 vulnerabilidades, sin errores |
+
+**Por qué no `npm audit fix` sin más:** hace lo mismo, pero con otra versión de npm reescribe además otras partes de `package-lock.json` (los campos `libc` de las librerías que dependen del sistema), que Vercel usa para instalar las versiones correctas. Para no tocar nada más, se cambiaron solo las dos entradas afectadas.
+
+### 12.2 Secretos en el historial de Git
+
+Si una clave se sube por error, borrarla en un commit posterior no basta: sigue en el historial y cualquiera puede verla.
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | **gitleaks** 8.28.0 (herramienta que busca claves, tokens y contraseñas) sobre los 24 commits | Sin hallazgos |
+| 2 | Nombres de todos los archivos subidos alguna vez | Nunca se ha subido un `.env`; solo `.env.example`, con un ejemplo de `DATABASE_URL` sin datos reales |
+| 3 | `.gitignore` | Ignora `.env` y `.env.*`, salvo `.env.example` |
+| 4 | Variables `VITE_` (las que llegan al navegador) | Solo `VITE_API_URL`, que no es secreta |
+| 5 | *Source maps* en producción (archivos `.map`, que permiten ver el código original) | No se generan |
+
+### 12.3 Cabeceras de seguridad en producción
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Cabeceras de la web, de la API y de `/api/docs` antes del cambio | Estaban `Strict-Transport-Security` y ninguna `X-Powered-By`. Faltaban `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` |
+| 2 | CORS | La API no envía `Access-Control-Allow-Origin`, así que otra web no puede leer sus respuestas desde el navegador. Los archivos estáticos sí envían `*` (lo pone Vercel por defecto), sin riesgo porque son públicos |
+| 3 | Cambio: `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy` en `vercel.json` ([api.md](api.md#cabeceras-de-seguridad)) | `vercel.json` válido; `npm run build` sin errores |
+| 4 | Cabeceras en producción después del despliegue | Pendiente de comprobar tras el push |
+
+**Riesgo:** bajo en todos los casos, porque la app no tiene usuarios ni datos sensibles. `Content-Security-Policy` y `Permissions-Policy` quedan para la auditoría completa.

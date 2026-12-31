@@ -44,6 +44,16 @@ Vercel llama a la aplicación de Express con cada petición. Toda la lógica (ru
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["cdg1"],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }
@@ -55,6 +65,7 @@ Vercel llama a la aplicación de Express con cada petición. Toda la lógica (ru
 - **Segunda regla (SPA):** cualquier otra dirección devuelve `index.html`. Es necesaria porque la app es una **SPA** (Single Page Application): solo hay un HTML y es React Router quien decide qué página mostrar. Sin esta regla, si alguien abre directamente `/spots/abc` o recarga la página, Vercel buscaría un archivo `spots/abc` que no existe y daría un 404 de Vercel en lugar de nuestra página. Los archivos que sí existen (el CSS y el JavaScript de `dist/assets/`) se sirven antes de aplicar las reglas.
 - El orden importa: Vercel usa la **primera** regla que coincide, por eso la de `/api` va antes.
 - **`regions: ["cdg1"]`:** la función se ejecuta en París, la región más cercana a España. Por defecto sería en Washington, y cada petición tardaría más.
+- **`headers` (añadido el 31/12/2026):** tres cabeceras de seguridad que Vercel añade a **todas** las respuestas, tanto de la web como de la API. Se explican en [api.md](api.md#cabeceras-de-seguridad). Solo existen en Vercel: en local (`npm run dev`) no aparecen, porque ni Vite ni Express leen este archivo.
 
 ### 2.3 Importaciones con `.js` en el backend
 
