@@ -67,6 +67,7 @@ pesca-fullstack/
 ├── api/           Punto de entrada de la API en Vercel (reutiliza server/src/app.ts)
 ├── docs/          Documentación del proyecto
 ├── server/src/    Backend (Express): routes, controllers, services, repositories, config
+├── sql/           Base de datos: esquema, datos de ejemplo y consultas
 ├── src/           Frontend (React): components, pages, hooks, context, api, types, utils
 └── vercel.json    Configuración de Vercel (rutas de la API y de la SPA)
 ```
@@ -77,6 +78,8 @@ pesca-fullstack/
 - [Idea del proyecto](docs/idea.md)
 - [Organización del proyecto](docs/project-management.md)
 - [Arquitectura de la aplicación](docs/design.md)
+- [Arquitectura de datos](docs/arquitectura-datos.md)
+- [Análisis de las consultas SQL](docs/analisis-sql.md)
 - [Documentación de la API](docs/api.md)
 - [Capa de red del frontend y contrato de tipos](docs/api-client.md)
 - [Rutas y navegación](docs/routing.md)
